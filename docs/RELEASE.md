@@ -62,7 +62,7 @@ git tag v0.1.0 && git push origin v0.1.0
 6. Copy the listing from [store/listing.md](../store/listing.md), the pictures from `store/`, and the answers below.
 7. Use internal testing first, with license testers, and try: buy, cancel, restore on a second device, a declined card, and a pending payment. Purchases have only been tested against a stand-in store so far.
 
-New personal developer accounts need a closed test before production access. Play Console shows the current requirement.
+Personal developer accounts need a closed test before production access: at least 12 testers who stay opted in for 14 days in a row (checked December 2026). Organization accounts do not, but need a D-U-N-S number. A personal account that sells anything shows the owner's legal name and full address on Google Play.
 
 ### Answers for Play Console
 

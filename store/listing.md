@@ -28,7 +28,7 @@ SET UP IN MINUTES
 MADE FOR THE BIG SCREEN AND THE SMALL ONE
 • Every part works with a TV remote, including number keys and channel up and down.
 • Phones and tablets have their own layouts, upright and on their side.
-• Small and light, for inexpensive TVs and TV boxes too.
+• Made for Android TV and Google TV. Small and light, for inexpensive TVs and TV boxes too.
 
 YOURS TO ARRANGE
 • Favorites, recently watched, hidden channels, and your own names, logos and order.
