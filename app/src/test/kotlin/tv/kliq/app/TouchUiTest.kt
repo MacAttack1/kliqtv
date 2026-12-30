@@ -2,6 +2,7 @@ package tv.kliq.app
 
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -35,9 +36,11 @@ class PhoneUiTest {
     @After fun close() = rig.close()
     private fun tap(text: String) { rig.waitFor(text); val byText = rule.onAllNodesWithText(text); if (byText.fetchSemanticsNodes().isNotEmpty()) byText.onFirst().performClick() else rule.onAllNodes(hasContentDescription(text)).onFirst().performClick(); rule.waitForIdle() }
 
+    private fun tapPart(text: String) { rig.waitFor(text, exact = false); rule.onAllNodes(hasText(text, substring = true) or hasContentDescription(text, substring = true)).onFirst().performClick(); rule.waitForIdle() }
+
     @Test fun `setup with a wrong and then a right address`() {
         rig.web.serve("/list", Demo.playlist(40, rig.web.url("/guide"), rig.web.url(""))); rig.web.serve("/guide", Demo.guide(40), gzip = true); rig.web.serve("/page", "<html>Not here</html>")
-        rig.start(onboarded = false); rig.waitFor("Get started"); rig.shot("setup-1-welcome"); tap("Get started"); rig.shot("setup-2-countries"); tap("United Kingdom"); tap("Continue with 2")
+        rig.start(onboarded = false); rig.waitFor("Get started"); rig.shot("setup-1-welcome"); tap("Get started"); rig.shot("setup-2-countries"); tapPart("United Kingdom"); tap("Continue with 2")
         rig.waitFor("Add your playlist"); rig.shot("setup-3-playlist")
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(rig.web.url("/page")); tap("Add playlist"); rig.waitFor("did not return a playlist", exact = false); rig.shot("setup-3-error")
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(rig.web.url("/list")); rule.onAllNodesWithText("Add playlist").onFirst().performClick(); rig.waitFor("Your playlist is ready"); tap("Continue")
@@ -47,7 +50,7 @@ class PhoneUiTest {
     @Test fun `browse, play, guide, details and mini player`() {
         rig.seed(); rig.start(); rig.waitFor("On now"); rig.shot("home"); tap("Live TV"); rig.waitFor("North News"); rig.shot("live-list")
         tap("North Sport"); rig.until("playing") { rig.app.live.playing?.name == "North Sport" }; assertTrue(!rig.app.live.fullscreen); rig.shot("live-playing")
-        tap("Guide"); assertEquals(LiveLayout.GUIDE, rig.app.live.layout); rig.waitFor("Business Hour"); rig.shot("guide"); tap("Business Hour"); rig.waitFor("Watch North News"); rig.shot("guide-details")
+        tap("Guide"); assertEquals(LiveLayout.GUIDE, rig.app.live.layout); rig.waitFor("The Cartographer", exact = false); rig.shot("guide"); tapPart("The Cartographer"); rig.waitFor("Watch North Cinema"); rig.shot("guide-details")
         rig.back(); tap("Settings"); rig.waitFor("Playlists"); assertEquals("keeps playing while using settings", "North Sport", rig.app.live.playing?.name); rig.shot("mini-player")
         tap("Stop"); assertEquals(null, rig.app.live.playing)
     }
@@ -79,6 +82,6 @@ class TabletUiTest {
 
     @Test fun `two panes while watching`() {
         rig.seed(); rig.start(); rig.waitFor("On now"); rig.shot("home"); rig.go(Tab.LIVE); rig.waitFor("North News"); rule.onAllNodesWithText("North Sport").onFirst().performClick(); rig.until("playing") { rig.app.live.playing != null }; rig.shot("live")
-        rule.onAllNodesWithText("Guide").onFirst().performClick(); rig.waitFor("Business Hour"); rig.shot("guide"); rig.go(Tab.SETTINGS); rig.shot("settings")
+        rule.onAllNodesWithText("Guide").onFirst().performClick(); rig.waitFor("Business Hour", exact = false); rig.shot("guide"); rig.go(Tab.SETTINGS); rig.shot("settings")
     }
 }

@@ -210,7 +210,7 @@ private fun TimeHeader(model: LiveModel, channelWidth: Dp, pxPerMs: Float, span:
     val block by remember { derivedStateOf { GuideAxis.floorSlot(model.guideStart) } }
     val slots = remember(block, span) { generateSequence(block) { it + GuideAxis.SLOT }.takeWhile { it < block + span + 2 * GuideAxis.SLOT }.toList() }
     Row(Modifier.fillMaxWidth().height(28.dp)) {
-        Text(day(block), Modifier.width(channelWidth).align(Alignment.CenterVertically).padding(start = Space.s), style = Kliq.type.label, maxLines = 1)
+        Text(if (Kliq.form == FormFactor.PHONE) day(block).substringBefore(",") else day(block), Modifier.width(channelWidth).align(Alignment.CenterVertically).padding(start = Space.s), style = Kliq.type.label, maxLines = 1)
         Layout({ slots.forEach { Text(clock(it), style = Kliq.type.time, color = c.muted, maxLines = 1, softWrap = false) } }, Modifier.weight(1f).fillMaxHeight().clipToBounds()) { items, constraints ->
             val placed = items.map { it.measure(Constraints()) }
             layout(constraints.maxWidth, constraints.maxHeight) { placed.forEachIndexed { i, p -> p.place(((slots[i] - model.guideStart) * pxPerMs).toInt() + 4, (constraints.maxHeight - p.height) / 2) } }

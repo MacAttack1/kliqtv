@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,25 +75,27 @@ fun FocusScope(entry: FocusRequester = remember { FocusRequester() }, modifier: 
  * a readable width. Touch screens get a title bar with Back.
  */
 @Composable
-fun PageScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, detail: String? = null, aside: @Composable (() -> Unit)? = null, spacing: Dp = 0.dp, entry: FocusRequester = remember { FocusRequester() }, content: LazyListScope.() -> Unit) = FocusScope(entry, modifier = modifier.fillMaxSize()) {
+fun PageScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, detail: String? = null, aside: @Composable (() -> Unit)? = null, actions: @Composable (() -> Unit)? = null, spacing: Dp = 0.dp, entry: FocusRequester = remember { FocusRequester() }, content: LazyListScope.() -> Unit) = FocusScope(entry, modifier = modifier.fillMaxSize()) {
     val state = rememberLazyListState()
     if (Kliq.form.isTv) Row(Modifier.fillMaxSize().padding(start = 40.dp, end = 32.dp), Arrangement.spacedBy(40.dp)) {
         Column(Modifier.width(264.dp).padding(top = 40.dp), Arrangement.spacedBy(Space.m)) {
             Text(title, Modifier.semantics { heading() }, style = Kliq.type.display.copy(fontSize = Kliq.type.title.fontSize * 1.2f, lineHeight = Kliq.type.title.lineHeight * 1.2f))
             if (detail != null) Text(detail, style = Kliq.type.body, color = Kliq.colors.muted)
-            aside?.invoke()
+            aside?.invoke(); actions?.invoke()
         }
         LazyColumn(Modifier.weight(1f).fillMaxHeight().imePadding(), state, PaddingValues(top = 36.dp, bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(horizontal = if (onBack != null) Space.s else Space.l, vertical = Space.s), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) KIconButton(KIcons.Back, "Back", onBack)
-            Text(title, Modifier.padding(start = if (onBack != null) Space.xs else 0.dp, top = Space.s, bottom = Space.s).semantics { heading() }, style = Kliq.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, Modifier.padding(start = if (onBack != null) Space.xs else 0.dp, top = Space.s, bottom = Space.s).semantics { heading() }, style = Kliq.type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         LazyColumn(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().imePadding(), state, PaddingValues(start = Space.s, end = Space.s, bottom = Space.xxl), verticalArrangement = Arrangement.spacedBy(spacing)) {
             if (detail != null) item(key = "detail") { Text(detail, Modifier.padding(Space.s, 0.dp, Space.s, Space.m), style = Kliq.type.body, color = Kliq.colors.muted) }
             if (aside != null) item(key = "aside") { Box(Modifier.padding(horizontal = Space.s)) { aside() } }
             content()
         }
+        // Within reach of a thumb, and in view however long the list is.
+        if (actions != null) Box(Modifier.fillMaxWidth().background(Kliq.colors.surface).padding(horizontal = Space.l, vertical = Space.xs), Alignment.Center) { Box(Modifier.widthIn(max = 640.dp).fillMaxWidth()) { actions() } }
     }
 }
 

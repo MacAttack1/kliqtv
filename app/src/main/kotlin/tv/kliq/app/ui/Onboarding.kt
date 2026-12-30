@@ -51,7 +51,8 @@ fun Onboarding(app: AppModel) {
     // The device's own region is the likeliest answer, and one tap clears it.
     var countries by rememberSaveable { mutableStateOf(listOfNotNull(Locale.getDefault().country.uppercase().takeIf { it in Countries.codes })) }
     var query by rememberSaveable { mutableStateOf("") }; var adding by rememberSaveable { mutableStateOf(false) }
-    val playlists by app.graph.playlists.playlists.collectAsState(emptyList()); val sources by app.graph.epg.sources.collectAsState(emptyList())
+    // A playlist exists from the moment its first import starts. It counts once that has worked.
+    val all by app.graph.playlists.playlists.collectAsState(emptyList()); val playlists = all.filter { it.lastSuccess != null }; val sources by app.graph.epg.sources.collectAsState(emptyList())
 
     fun saveCountries() { val set = countries.toSet(); app.change { it.copy(countries = set) } }
     fun back() { if (adding) adding = false else if (step != Step.WELCOME) step = Step.entries[step.ordinal - 1] }
@@ -59,14 +60,14 @@ fun Onboarding(app: AppModel) {
 
     when (step) {
         Step.WELCOME -> Welcome { step = Step.COUNTRIES }
-        Step.COUNTRIES -> PageScaffold("Which countries do you watch?", ::back, detail = COUNTRY_NOTE, aside = { StepButtons(if (countries.isEmpty()) "Continue without" else "Continue with ${countries.size}", { saveCountries(); step = Step.PLAYLIST }) }) {
+        Step.COUNTRIES -> PageScaffold("Which countries do you watch?", ::back, detail = COUNTRY_NOTE, actions = { StepButtons(if (countries.isEmpty()) "Continue without" else "Continue with ${countries.size}", { saveCountries(); step = Step.PLAYLIST }) }) {
             countryPicker(query, { query = it }, countries.toSet()) { countries = it.toList() }
         }
         Step.PLAYLIST -> {
             val limit = app.graph.entitlements.limits.playlists
-            if (adding || playlists.isEmpty()) PageScaffold("Add your playlist", ::back, detail = "KLIQ TV plays channels from your own TV provider. Use the details they gave you. They are encrypted on this device and only sent to that provider.", aside = if (playlists.isEmpty()) ({ StepButtons(null, {}, "Skip for now") { step = Step.GUIDE } }) else null) {
+            if (adding || playlists.isEmpty()) PageScaffold("Add your playlist", ::back, detail = "KLIQ TV plays channels from your own TV provider. Use the details they gave you. They are encrypted on this device and only sent to that provider.", actions = if (playlists.isEmpty()) ({ StepButtons(null, {}, "Skip for now") { step = Step.GUIDE } }) else null) {
                 item(key = "form") { PlaylistForm(app, null) { adding = false } }
-            } else PageScaffold("Your playlist is ready", ::back, aside = { StepButtons("Continue", { step = Step.GUIDE }) }) {
+            } else PageScaffold("Your playlist is ready", ::back, actions = { StepButtons("Continue", { step = Step.GUIDE }) }) {
                 items(playlists, key = { it.id }) { p -> KRow(p.name, {}, detail = playlistStatus(p), icon = KIcons.Check) }
                 if (playlists.size < limit) item(key = "more") { KRow("Add another playlist", { adding = true }, icon = KIcons.Add) }
             }
@@ -102,7 +103,7 @@ private fun GuideStep(app: AppModel, countries: Set<String>, onBack: () -> Unit,
     var chosen by rememberSaveable { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(suggested) { if (chosen == null) suggested?.let { l -> chosen = l.filter { it.recommended }.map { it.id } } }
     val picked = chosen.orEmpty().toSet()
-    PageScaffold("Add a TV guide", onBack, detail = "A guide shows what is on now and next. It is matched to your channels automatically.", aside = {
+    PageScaffold("Add a TV guide", onBack, detail = "A guide shows what is on now and next. It is matched to your channels automatically.", actions = {
         StepButtons(if (picked.isNotEmpty()) "Use ${count(picked.size, "guide")}" else if (inUse.isNotEmpty()) "Continue" else null, { app.launch { epg.chooseRegistrySources(picked) }; onDone() }, if (picked.isNotEmpty() || inUse.isEmpty()) "Skip for now" else null) { onDone() }
     }) {
         items(inUse, key = { "used:${it.id}" }) { s -> KRow(s.name, {}, detail = if (s.playlistId != null) "Comes with your playlist and is already on" else "Added by you", icon = KIcons.Check) }

@@ -54,11 +54,12 @@ import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 import tv.kliq.app.ui.util.minutesLeft
 import tv.kliq.app.ui.util.rememberClockFormat
+import tv.kliq.core.category.Category
 import tv.kliq.core.guide.progress
 
 class ChannelNow(val channel: ChannelRow, val guide: NowNext)
 
-private class HomeData(val rows: Map<HomeSection, List<ChannelNow>>, val playlists: List<PlaylistEntity>)
+private class HomeData(val rows: Map<HomeSection, List<ChannelNow>>, val playlists: List<PlaylistEntity>, val starters: List<Pair<Category, List<ChannelNow>>>)
 
 suspend fun AppModel.withGuide(rows: List<ChannelRow>): List<ChannelNow> {
     val guide = graph.channels.nowNext(rows.mapNotNull { it.epgChannelId })
@@ -74,14 +75,17 @@ private const val ON_NOW_POOL = 80
 fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
     val changes by app.graph.channels.changes.collectAsState(0); val playlists by app.graph.playlists.playlists.collectAsState(null)
     var data by remember { mutableStateOf<HomeData?>(null) }; var actions by remember { mutableStateOf<ChannelRow?>(null) }
-    LaunchedEffect(changes, app.live.now, playlists) {
+    LaunchedEffect(changes, app.live.now, playlists, app.live.choices.categories) {
         val lists = playlists ?: return@LaunchedEffect
         val c = app.graph.channels
         suspend fun row(f: ChannelFilter, n: Int = HOME_ROW) = app.withGuide(c.rows(c.ids(f, n).asList()))
         val recent = row(ChannelFilter.Recent, HOME_ROW + 1)
         // Something to watch from the first minute, before there is any history. Without a guide it is simply the first channels.
         val first = row(ChannelFilter.All, ON_NOW_POOL); val listed = first.filter { it.guide.now != null }
-        data = HomeData(mapOf(HomeSection.ON_NOW to (listed.ifEmpty { first }).take(HOME_ROW), HomeSection.CONTINUE to recent.take(1), HomeSection.RECENT to recent.drop(1), HomeSection.FAVORITES to row(ChannelFilter.Favorites), HomeSection.ADDED to row(ChannelFilter.Added)), lists)
+        val favorites = row(ChannelFilter.Favorites)
+        // Until there are favorites or history, a few categories fill the screen with things to watch.
+        val starters = if (favorites.isEmpty() && recent.size < 2) app.live.choices.categories.sortedByDescending { it.count }.take(3).map { it.category to row(ChannelFilter.Standard(it.category)) } else emptyList()
+        data = HomeData(mapOf(HomeSection.ON_NOW to (listed.ifEmpty { first }).take(HOME_ROW), HomeSection.CONTINUE to recent.take(1), HomeSection.RECENT to recent.drop(1), HomeSection.FAVORITES to favorites, HomeSection.ADDED to row(ChannelFilter.Added)), lists, starters)
     }
     val d = data ?: return Box(Modifier.fillMaxSize())
     if (d.playlists.isEmpty()) { NoChannels(app, entry); return }
@@ -99,6 +103,7 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
                     else -> { val list = d.rows.getValue(section); if (list.isNotEmpty()) item(key = section) { HomeRow(if (section == HomeSection.ON_NOW && list.none { it.guide.now != null }) "Your channels" else homeSectionName(section), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "${section.name}:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
                 }
             }
+            d.starters.forEach { (category, list) -> item(key = "starter:$category") { HomeRow(categoryName(category), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "$category:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
         }
     }
     actions?.let { ChannelActions(app, it) { actions = null } }
