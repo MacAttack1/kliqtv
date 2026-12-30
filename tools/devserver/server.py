@@ -11,16 +11,22 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from xml.sax.saxutils import escape
 
-p = argparse.ArgumentParser(); p.add_argument("--channels", type=int, default=200); p.add_argument("--port", type=int, default=8899); p.add_argument("--media", default=os.path.join(tempfile.gettempdir(), "kliq-media")); p.add_argument("--size", default="640x360"); p.add_argument("--rate", type=int, default=25)
+p = argparse.ArgumentParser(); p.add_argument("--channels", type=int, default=200); p.add_argument("--port", type=int, default=8899); p.add_argument("--media", default=os.path.join(tempfile.gettempdir(), "kliq-media")); p.add_argument("--size", default="640x360"); p.add_argument("--rate", type=int, default=25); p.add_argument("--kbps", type=int, default=0, help="limit playlist and guide downloads to this speed")
 A = p.parse_args(); os.makedirs(A.media, exist_ok=True)
 
 GROUPS = ["Entertainment", "News", "Sports", "Movies", "Kids", "Documentary", "Music", "Regional"]
 FIRST = ["North", "Harbour", "Copper", "Meridian", "Lantern", "Summit", "Orchard", "Beacon", "Cedar", "Atlas", "Willow", "Falcon", "Juniper", "Granite", "Coral", "Prairie"]
-KIND = {"Entertainment": "One", "News": "News", "Sports": "Sport", "Movies": "Cinema", "Kids": "Kids", "Documentary": "Discovery Hall", "Music": "Hits", "Regional": "Local"}
+KIND = {"Entertainment": "One", "News": "News", "Sports": "Sport", "Movies": "Cinema", "Kids": "Kids", "Documentary": "Explorer", "Music": "Hits", "Regional": "Local"}
 SHOWS = {
     "Entertainment": ["The Long Weekend", "Kitchen Table", "Second Floor", "Quiz Night", "The Understudy", "House on Mill Lane"], "News": ["Morning Report", "World Today", "The Briefing", "Business Hour", "Evening News", "Weather Desk"],
     "Sports": ["Live Football: City v Rovers", "Cycling: Mountain Stage", "Match Review", "Tennis: Semi-final", "The Dugout", "Rowing Finals"], "Movies": ["The Glass Harbour", "Night Train North", "Paper Moons", "The Cartographer", "Salt Road"],
     "Kids": ["Pip and the Otter", "Robot School", "Tiny Explorers", "The Cloud Factory"], "Documentary": ["Deep Water", "Cities at Night", "The Bridge Builders", "Wild Uplands"], "Music": ["Top Forty", "Unplugged Sessions", "Late Jazz", "Festival Rewind"], "Regional": ["Local Matters", "Coast and Country", "Market Day"],
+}
+
+ABOUT = {
+    "Entertainment": "Old friends meet again, and one of them has been keeping a secret about the house.", "News": "The day's main stories, with reports from around the region and the weather.", "Sports": "Full coverage with pictures from every angle and analysis afterwards.",
+    "Movies": "A mapmaker follows an unfinished chart across the mountains and finds who left it behind.", "Kids": "Pip and friends build something new, and it does not go quite to plan.", "Documentary": "A year with the people and animals who live beside a high mountain lake.",
+    "Music": "Live sets, new releases and requests all evening.", "Regional": "Stories from towns and villages near you.",
 }
 
 def channel(i):
@@ -41,7 +47,7 @@ def guide():
         s = start; k = c["id"]; shows = SHOWS[c["group"]]
         while s < start + 60 * 3600:
             length = [1800, 3600, 5400, 1800, 2700][k % 5]; title = shows[k % len(shows)]
-            yield f'<programme start="{t(s)}" stop="{t(s + length)}" channel="{c["epg"]}"><title>{escape(title)}</title><desc>{escape("A made-up listing used to test the guide. " + title + " is on " + c["name"] + ".")}</desc><category>{c["group"]}</category><episode-num system="onscreen">S{k % 7 + 1} E{k % 12 + 1}</episode-num></programme>\n'
+            yield f'<programme start="{t(s)}" stop="{t(s + length)}" channel="{c["epg"]}"><title>{escape(title)}</title><desc>{escape(ABOUT[c["group"]])}</desc><category>{c["group"]}</category><icon src="http://10.0.2.2:{A.port}/art.jpg"/><episode-num system="onscreen">S{k % 7 + 1} E{k % 12 + 1}</episode-num></programme>\n'
             s += length; k += 1
     yield "</tv>\n"
 
@@ -78,6 +84,7 @@ class H(BaseHTTPRequestHandler):
             else: self.stream()
         elif path.startswith("/hls/"):
             f = os.path.join(hls, os.path.basename(path)); self.send(open(f, "rb").read(), "video/mp2t") if os.path.exists(f) else self.send("gone", code=404)
+        elif path == "/art.jpg" and os.path.exists(os.path.join(A.media, "art.jpg")): self.send(open(os.path.join(A.media, "art.jpg"), "rb").read(), "image/jpeg")
         elif path.startswith("/logo/"): self.logo(int(os.path.basename(path).split(".")[0]))
         else: self.send("not found", code=404)
     def logo(self, n):

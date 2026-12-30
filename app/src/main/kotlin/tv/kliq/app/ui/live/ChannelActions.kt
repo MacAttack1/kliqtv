@@ -1,5 +1,16 @@
 package tv.kliq.app.ui.live
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import coil3.request.ImageRequest
+import coil3.compose.AsyncImage
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import tv.kliq.app.ui.theme.Shapes
 import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,11 +56,24 @@ fun ProgrammeDetails(app: AppModel, channel: ChannelRow, programme: ProgrammeRow
     val full by produceState<ProgrammeEntity?>(null, programme.id) { value = app.graph.channels.programme(programme.id) }
     val now = app.live.now; val live = now in programme.start until programme.stop
     KSheet(onClose, programme.title) {
+        full?.artwork?.let { Artwork(it) }
         ProgrammeText(programme, full, now, Modifier.padding(horizontal = Space.l).padding(bottom = Space.m), channel.name)
         if (live) KRow(tr("Watch now"), { app.watch(channel.id, true); onClose() }, icon = KIcons.Play)
         else KRow(tr("Watch {0}", channel.name), { app.watch(channel.id, true); onClose() }, detail = app.live.row(app.live.cursor)?.takeIf { it.channel.id == channel.id }?.nowNext(now)?.now?.let { tr("On now: {0}", it.title) }, icon = KIcons.Play)
         KRow(if (channel.favorite) tr("Remove channel from favorites") else tr("Add channel to favorites"), { app.live.toggleFavorite(channel.id, !channel.favorite); onClose() }, icon = if (channel.favorite) KIcons.StarFilled else KIcons.Star)
     }
+}
+
+private val ArtworkHeight = 130.dp
+
+/** A picture from the guide, when it has one. It takes no space until it has loaded, so a broken address leaves no gap. */
+@Composable
+private fun Artwork(url: String) {
+    var ready by remember(url) { mutableStateOf(false) }
+    val context = LocalContext.current; val height = with(LocalDensity.current) { ArtworkHeight.roundToPx() }
+    // The size is given here because the space it is measured in is empty until it has loaded.
+    val request = remember(url, height) { ImageRequest.Builder(context).data(url).size(height * 2, height).build() }
+    AsyncImage(request, null, Modifier.padding(horizontal = Space.l).padding(bottom = if (ready) Space.m else 0.dp).height(if (ready) ArtworkHeight else 1.dp).clip(Shapes.medium), contentScale = ContentScale.Fit, onSuccess = { ready = true }, onError = { ready = false })
 }
 
 @Composable

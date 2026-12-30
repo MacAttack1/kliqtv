@@ -141,7 +141,7 @@ class UiRig(private val rule: ComposeContentTestRule, private val form: FormFact
 object Demo {
     private val groups = listOf("Entertainment", "News", "Sports", "Movies", "Kids", "Documentary", "Music", "Regional")
     private val first = listOf("North", "Harbour", "Copper", "Meridian", "Lantern", "Summit", "Orchard", "Beacon", "Cedar", "Atlas", "Willow", "Falcon", "Juniper", "Granite", "Coral", "Prairie")
-    private val kind = listOf("One", "News", "Sport", "Cinema", "Kids", "Discovery Hall", "Hits", "Local")
+    private val kind = listOf("One", "News", "Sport", "Cinema", "Kids", "Explorer", "Hits", "Local")
     private val shows = listOf(
         listOf("The Long Weekend", "Kitchen Table", "Second Floor", "Quiz Night", "The Understudy"), listOf("Morning Report", "World Today", "The Briefing", "Business Hour", "Evening News"), listOf("Live Football: City v Rovers", "Cycling: Mountain Stage", "Match Review", "Tennis: Semi-final"),
         listOf("The Glass Harbour", "Night Train North", "Paper Moons", "The Cartographer"), listOf("Pip and the Otter", "Robot School", "Tiny Explorers"), listOf("Deep Water", "Cities at Night", "The Bridge Builders", "Wild Uplands"), listOf("Top Forty", "Unplugged Sessions", "Late Jazz"), listOf("Local Matters", "Coast and Country", "Market Day"),

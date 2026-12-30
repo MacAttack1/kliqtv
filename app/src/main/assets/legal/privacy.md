@@ -18,7 +18,7 @@ Like any internet request, each connection below shows your IP address and basic
 
 Your TV provider. The app downloads your playlist and plays channels from the addresses in it, and signs in with the details you entered. Some providers only offer unencrypted (http) addresses. With those, others on the network path could see the request, including your login. Use an https address when your provider has one.
 
-Channel logos. Logos load from the web addresses in your playlist, which may belong to other companies.
+Pictures. Channel logos load from the web addresses in your playlist, and programme pictures from the addresses in your TV guide. Those may belong to other companies.
 
 TV guides. The app downloads the guides you turn on, from your provider or from the independent project named beside each guide. Guides are downloaded whole, so the publisher cannot tell which channels you have or watch.
 

@@ -1,7 +1,7 @@
 package tv.kliq.app.ui.util
 
 import android.text.format.DateFormat
-import android.text.format.DateUtils
+import java.util.Calendar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
@@ -29,10 +29,12 @@ fun rememberDayFormat(): (Long) -> String {
     val locale = Strings.locale
     return remember(configuration, locale) {
         val format = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale)
-        val f: (Long) -> String = { if (DateUtils.isToday(it)) tr("Today") else format.format(Date(it)) }
+        val f: (Long) -> String = { if (sameDay(it, System.currentTimeMillis())) tr("Today") else format.format(Date(it)) }
         f
     }
 }
+
+private fun sameDay(a: Long, b: Long): Boolean { val x = Calendar.getInstance().apply { timeInMillis = a }; val y = Calendar.getInstance().apply { timeInMillis = b }; return x[Calendar.YEAR] == y[Calendar.YEAR] && x[Calendar.DAY_OF_YEAR] == y[Calendar.DAY_OF_YEAR] }
 
 fun ago(at: Long?, now: Long = System.currentTimeMillis()): String = when {
     at == null -> tr("Never")
