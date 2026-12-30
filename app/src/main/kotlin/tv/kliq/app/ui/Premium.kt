@@ -85,8 +85,8 @@ fun PremiumPage(app: AppModel, activity: Activity?) {
         if (e.storeAvailable) {
             terms("Payment is taken by Google Play. Subscriptions renew at the price shown unless you cancel at least 24 hours before the period ends. Cancel any time in Google Play under Payments and subscriptions. If a free trial is offered, you are charged when it ends unless you cancel first.")
             terms("Premium unlocks features of this app. It does not include any channels or TV subscription.")
-            item(key = "terms") { KRow("Terms of service", { app.push(Page.Document("Terms of service", "legal/terms.txt")) }) }
-            item(key = "privacy") { KRow("Privacy policy", { app.push(Page.Document("Privacy policy", "legal/privacy.txt")) }) }
+            item(key = "terms") { KRow("Terms of service", { app.push(Page.Document("Terms of service", "legal/terms.md")) }) }
+            item(key = "privacy") { KRow("Privacy policy", { app.push(Page.Document("Privacy policy", "legal/privacy.md")) }) }
         }
     }
 }

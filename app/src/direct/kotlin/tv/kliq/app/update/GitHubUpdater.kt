@@ -105,7 +105,7 @@ object Releases {
         if (release["draft"]?.jsonPrimitive?.content == "true" || compare(version, current) <= 0) return null
         val asset = release["assets"]?.jsonArray?.map { it.jsonObject }?.firstOrNull { it["name"]?.jsonPrimitive?.content?.endsWith(".apk") == true } ?: return null
         val url = asset["browser_download_url"]?.jsonPrimitive?.content?.takeIf { it.startsWith("https://github.com/") } ?: return null
-        val sha = asset["digest"]?.jsonPrimitive?.content?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
+        val sha = asset["digest"]?.jsonPrimitive?.content?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:") ?: return null
         return AvailableUpdate(version, release["body"]?.jsonPrimitive?.content.orEmpty().take(2000), url, sha, asset["size"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0)
     }
 

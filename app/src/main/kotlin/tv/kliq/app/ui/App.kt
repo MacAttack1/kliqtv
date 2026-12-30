@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -111,7 +112,8 @@ private fun Shell(app: AppModel, settings: Settings, activity: Activity?, hidden
             Box(Modifier.fillMaxSize().padding(start = if (railShown) RailWidth else androidx.compose.ui.unit.Dp(0f))) { content() }
             if (railShown) TvRail(app.tab, { t -> if (t == app.tab) runCatching { entry.requestFocus() } else app.open(t) }, rail)
         }
-        Kliq.form == FormFactor.TABLET -> Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
+        // A phone on its side has little height, so its tabs move to the side as well.
+        Kliq.form == FormFactor.TABLET || LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp } -> Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
             TabletRail(app.tab, app::open)
             Column(Modifier.weight(1f)) { Box(Modifier.weight(1f)) { content() }; if (app.tab != Tab.LIVE || app.pages.isNotEmpty()) MiniPlayer(app) }
         }

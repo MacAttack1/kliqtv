@@ -78,9 +78,12 @@ fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) = Row(Modifier.fillMaxWidt
 }
 
 @Composable
-fun TabletRail(selected: Tab, onSelect: (Tab) -> Unit) = Column(Modifier.width(88.dp).fillMaxHeight().background(Kliq.colors.surface).padding(vertical = Space.xl), Arrangement.spacedBy(Space.s), Alignment.CenterHorizontally) {
-    KliqMark(28.dp); Spacer(Modifier.height(Space.l))
-    Tab.entries.forEach { t -> TouchTab(t, t == selected, Modifier.fillMaxWidth().height(64.dp)) { onSelect(t) } }
+fun TabletRail(selected: Tab, onSelect: (Tab) -> Unit) {
+    val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    Column(Modifier.width(if (short) 76.dp else 88.dp).fillMaxHeight().background(Kliq.colors.surface).padding(vertical = if (short) Space.xs else Space.xl), Arrangement.spacedBy(if (short) 0.dp else Space.s), Alignment.CenterHorizontally) {
+        if (!short) { KliqMark(28.dp); Spacer(Modifier.height(Space.l)) }
+        Tab.entries.forEach { t -> TouchTab(t, t == selected, Modifier.fillMaxWidth().then(if (short) Modifier.weight(1f) else Modifier.height(64.dp))) { onSelect(t) } }
+    }
 }
 
 @Composable

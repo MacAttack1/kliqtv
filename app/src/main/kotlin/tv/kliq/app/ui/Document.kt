@@ -40,10 +40,10 @@ import tv.kliq.app.ui.components.KIcons
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 
-/** Shows a bundled text. Blank lines separate paragraphs and "# " starts a heading. Up and Down scroll it on TV. */
+/** Shows a bundled text. Blank lines separate paragraphs and "# " starts a heading, and the document's own title is left to the page. Up and Down scroll it on TV. */
 @Composable
 fun DocumentPage(app: AppModel, title: String, asset: String) {
-    val paragraphs by produceState(emptyList<String>()) { value = withContext(Dispatchers.IO) { (if (asset == CrashLog.PAGE) CrashLog.read(app.getApplication()) else app.graph.context.assets.open(asset).bufferedReader().use { it.readText() }).split(Regex("\n\\s*\n")).map(String::trim).filter(String::isNotEmpty) } }
+    val paragraphs by produceState(emptyList<String>()) { value = withContext(Dispatchers.IO) { (if (asset == CrashLog.PAGE) CrashLog.read(app.getApplication()) else app.graph.context.assets.open(asset).bufferedReader().use { it.readText() }).split(Regex("\n\\s*\n")).map(String::trim).filter(String::isNotEmpty).let { if (it.firstOrNull()?.startsWith("# KLIQ TV") == true) it.drop(1) else it } } }
     val list = rememberLazyListState(); val scope = rememberCoroutineScope(); val focus = remember { FocusRequester() }; val tv = Kliq.form.isTv
     Column(Modifier.fillMaxSize().padding(horizontal = if (tv) 40.dp else 0.dp), horizontalAlignment = if (tv) Alignment.Start else Alignment.CenterHorizontally) {
         Row(Modifier.padding(horizontal = if (tv) 0.dp else Space.s, vertical = if (tv) 0.dp else Space.s).padding(top = if (tv) 32.dp else 0.dp).align(Alignment.Start), verticalAlignment = Alignment.CenterVertically) {

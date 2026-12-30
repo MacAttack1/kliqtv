@@ -58,6 +58,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
+        // The release build with a debug signature, for measuring on a device. Never distributed.
+        create("benchmark") { initWith(getByName("release")); applicationIdSuffix = ".benchmark"; signingConfig = signingConfigs.getByName("debug"); matchingFallbacks += "release" }
     }
 
     buildFeatures { compose = true; buildConfig = true }

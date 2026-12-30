@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -184,10 +185,10 @@ private fun Cells(model: LiveModel, row: LiveRow, pxPerMs: Float, span: Long, cu
                 ) {
                     val p = cell.programme
                     if (p == null) Text("No listing", style = Kliq.type.small, color = if (lit) c.onFocusMuted else c.muted, maxLines = 1, softWrap = false)
-                    else Column {
+                    else Column(Modifier.unlessSliver()) {
                         Text(p.title, style = Kliq.type.label, color = if (lit) c.onFocus else c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val clock = rememberClockFormat()
-                        Text("${clock(p.start)} to ${clock(p.stop)}", style = Kliq.type.time, color = if (lit) c.onFocusMuted else c.muted, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
+                        Text("${clock(p.start)} to ${clock(p.stop)}", style = Kliq.type.time, color = if (lit) c.onFocusMuted else c.muted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -226,3 +227,6 @@ private fun NowLine(model: LiveModel, channelWidth: Dp, pxPerMs: Float, color: C
         if (x >= 0 && x <= size.width) drawRect(color, Offset(x, 0f), Size(2.dp.toPx(), size.height))
     })
 }
+
+/** A few minutes of a programme leave no room for words, so none are drawn there. */
+private fun Modifier.unlessSliver() = layout { m, c -> if (c.maxWidth < 26.dp.roundToPx()) layout(0, 0) {} else m.measure(c).let { p -> layout(p.width, p.height) { p.place(0, 0) } } }

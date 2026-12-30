@@ -197,6 +197,8 @@ private fun TouchLive(app: AppModel, settings: Settings, onActions: (ChannelRow)
 
     if (tablet && landscape && model.layout == LiveLayout.LIST) Row(Modifier.fillMaxSize()) {
         browser(Modifier.weight(1f)); if (model.playing != null) player(Modifier.width(420.dp).padding(Space.l))
+    } else if (!tablet && landscape && model.playing != null) Row(Modifier.fillMaxSize()) {
+        player(Modifier.weight(0.42f)); browser(Modifier.weight(0.58f))
     } else if (tablet && model.playing != null) Column(Modifier.fillMaxSize()) {
         Row(Modifier.height(220.dp).padding(Space.l), Arrangement.spacedBy(Space.l)) { TouchVideo(app, Modifier.fillMaxHeight().aspectRatio(16f / 9f)); TouchPlayerInfo(app, onActions, Modifier.weight(1f)) }
         browser(Modifier.weight(1f))

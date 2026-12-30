@@ -159,8 +159,8 @@ class EpgRepository(
 
     suspend fun cleanUp() = withContext(Dispatchers.IO) {
         // Small batches, so a screen waiting to write a favorite never waits long.
-        while (dao.deleteOld(clock() - KEEP_PAST) > 0) Unit
-        while (dao.deleteUnmatched() > 0) Unit
+        do { val removed = dao.deleteOld(clock() - KEEP_PAST) } while (removed > 0)
+        do { val removed = dao.deleteUnmatched() } while (removed > 0)
     }
 
     private suspend fun import(source: EpgSourceEntity, file: File): Int = coroutineScope {

@@ -176,9 +176,9 @@ fun AboutPage(app: AppModel) {
     val context = LocalContext.current; val scope = rememberCoroutineScope(); var message by remember { mutableStateOf<String?>(null) }
     PageScaffold("About", app::pop, detail = "KLIQ TV ${BuildConfig.VERSION_NAME}. It plays the playlists you add and does not supply channels, subscriptions or streams.") {
         if (app.updater != null) item(key = "update") { UpdateRow(app, onlyWhenAvailable = false) }
-        item(key = "privacy") { KRow("Privacy policy", { app.push(Page.Document("Privacy policy", "legal/privacy.txt")) }, icon = KIcons.Shield) }
-        item(key = "terms") { KRow("Terms of service", { app.push(Page.Document("Terms of service", "legal/terms.txt")) }, icon = KIcons.File) }
-        item(key = "licenses") { KRow("Open-source licenses", { app.push(Page.Document("Open-source licenses", "legal/licenses.txt")) }, icon = KIcons.File) }
+        item(key = "privacy") { KRow("Privacy policy", { app.push(Page.Document("Privacy policy", "legal/privacy.md")) }, icon = KIcons.Shield) }
+        item(key = "terms") { KRow("Terms of service", { app.push(Page.Document("Terms of service", "legal/terms.md")) }, icon = KIcons.File) }
+        item(key = "licenses") { KRow("Open-source licenses", { app.push(Page.Document("Open-source licenses", "legal/licenses.md")) }, icon = KIcons.File) }
         item(key = "support") { KRow("Help and support", { if (!openLink(context, SUPPORT_URL)) message = "On a phone or computer, go to ${SUPPORT_URL.removePrefix("https://")}" }, icon = KIcons.Info, detail = message ?: SUPPORT_URL.removePrefix("https://")) }
         if (CrashLog.exists(context)) item(key = "crash") { KRow("Report the last crash", { scope.launch { if (!CrashLog.share(context)) app.push(Page.Document("Last crash", CrashLog.PAGE)) } }, icon = KIcons.Warning, detail = "Nothing is sent unless you send it. Addresses and logins are left out.") }
     }

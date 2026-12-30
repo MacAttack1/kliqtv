@@ -65,6 +65,15 @@ class PhoneUiTest {
         rig.graph.fake.owned = emptyList(); runBlocking { rig.graph.entitlements.sync() }; assertEquals("the store has the last word", Entitlement.Free, rig.graph.entitlements.entitlement.value)
     }
 
+    @Test @Config(qualifiers = "w891dp-h411dp-land-xxhdpi") fun `a phone on its side shows video beside the list`() {
+        rig.seed(); rig.start(); rig.waitFor("On now"); rig.shot("side-home"); tap("Live TV"); tap("North Sport"); rig.until("playing") { rig.app.live.playing != null }; rig.waitFor("North News"); rig.shot("side-live"); tap("Guide"); rig.waitFor("The Cartographer", exact = false); rig.shot("side-guide"); tap("Settings"); rig.shot("side-settings")
+    }
+
+    @Test fun `the legal pages open`() {
+        rig.seed(); rig.start(); tap("Settings"); tapPart("About")
+        listOf("Privacy policy" to "What stays on your device", "Terms of service" to "What KLIQ TV is", "Open-source licenses" to "Apache License 2.0").forEach { (row, heading) -> tap(row); rig.waitFor(heading); rig.shot("legal-" + row.substringBefore(' ').lowercase()); rig.back(); rig.waitFor("Privacy policy") }
+    }
+
     @Test fun `a second playlist asks for premium on the free version`() { rig.seed(); rig.start(); rule.runOnUiThread { rig.app.push(Page.Playlists) }; tap("Add playlist"); rig.waitFor("What Premium adds"); assertEquals(Page.Premium, rig.app.pages.last()) }
 
     @Test fun `favorites can be reordered`() {
