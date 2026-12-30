@@ -1,5 +1,6 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,15 +41,15 @@ import tv.kliq.core.entitlement.Entitlement
 import tv.kliq.core.entitlement.Plan
 
 private val benefits = listOf(
-    "Every playlist you have" to "Free includes one", "Your own channel groups" to "Free includes one", "Your own home screen" to "Choose the rows and their order",
-    "More guide control" to "Several guide addresses, update times and a preferred guide", "Picture in picture" to "Keep watching over other apps on phones and tablets", "Buffering and accent colors" to "Tune KLIQ TV to your connection and taste",
+    tr("Every playlist you have") to tr("Free includes one"), tr("Your own channel groups") to tr("Free includes one"), tr("Your own home screen") to tr("Choose the rows and their order"),
+    tr("More guide control") to tr("Several guide addresses, update times and a preferred guide"), tr("Picture in picture") to tr("Keep watching over other apps on phones and tablets"), tr("Buffering and accent colors") to tr("Tune KLIQ TV to your connection and taste"),
 )
 
-fun planName(p: Plan) = when (p) { Plan.MONTHLY -> "Monthly"; Plan.ANNUAL -> "Yearly"; Plan.LIFETIME -> "Lifetime" }
-fun planPrice(o: Offer) = when (o.plan) { Plan.MONTHLY -> "${o.price} a month"; Plan.ANNUAL -> "${o.price} a year"; Plan.LIFETIME -> "${o.price} once" }
+fun planName(p: Plan) = when (p) { Plan.MONTHLY -> tr("Monthly"); Plan.ANNUAL -> tr("Yearly"); Plan.LIFETIME -> tr("Lifetime") }
+fun planPrice(o: Offer) = when (o.plan) { Plan.MONTHLY -> tr("{0} a month", o.price); Plan.ANNUAL -> tr("{0} a year", o.price); Plan.LIFETIME -> tr("{0} once", o.price) }
 fun planTerms(o: Offer) = when (o.plan) {
-    Plan.LIFETIME -> "One payment, no renewal"
-    else -> (if (o.trialDays > 0) "Free for ${o.trialDays} days, then ${planPrice(o)}. " else "") + "Renews until you cancel"
+    Plan.LIFETIME -> tr("One payment, no renewal")
+    else -> (if (o.trialDays > 0) tr("Free for {0} days, then {1}. ", o.trialDays, planPrice(o)) else "") + tr("Renews until you cancel")
 }
 
 @Composable
@@ -56,43 +57,43 @@ fun PremiumPage(app: AppModel, activity: Activity?) {
     val e = app.graph.entitlements; val status by e.entitlement.collectAsState(); val scope = rememberCoroutineScope()
     var offers by remember { mutableStateOf<List<Offer>?>(null) }; var message by remember { mutableStateOf<String?>(null) }; var restoring by remember { mutableStateOf(false) }; var attempt by remember { mutableStateOf(0) }
     LaunchedEffect(attempt) { offers = null; offers = e.offers() }
-    LaunchedEffect(Unit) { e.events.collect { if (it is StoreEvent.Failed) message = it.message } }
+    LaunchedEffect(Unit) { e.events.collect { if (it is StoreEvent.Failed) message = tr(it.message) } }
     val premium = status as? Entitlement.Premium
-    PageScaffold("KLIQ TV Premium", app::pop, detail = if (premium != null) "Thank you. Everything below is unlocked." else "Watching, favorites, the guide and playback stay free. Premium adds room and control.", spacing = 4.dp) {
+    PageScaffold(tr("KLIQ TV Premium"), app::pop, detail = if (premium != null) tr("Thank you. Everything below is unlocked.") else tr("Watching, favorites, the guide and playback stay free. Premium adds room and control."), spacing = 4.dp) {
         when {
             premium != null -> {
-                item(key = "status") { KRow(if (premium.plan == Plan.LIFETIME) "Lifetime access" else "Subscription active", {}, icon = KIcons.Check, detail = when { premium.offline -> "Google Play cannot be reached, so this is your last confirmed status"; premium.plan == Plan.LIFETIME -> "Yours to keep"; premium.renews -> "Renews automatically"; else -> "Cancelled. It stays active until the paid time ends." }) }
+                item(key = "status") { KRow(if (premium.plan == Plan.LIFETIME) tr("Lifetime access") else tr("Subscription active"), {}, icon = KIcons.Check, detail = when { premium.offline -> tr("Google Play cannot be reached, so this is your last confirmed status"); premium.plan == Plan.LIFETIME -> tr("Yours to keep"); premium.renews -> tr("Renews automatically"); else -> tr("Cancelled. It stays active until the paid time ends.") }) }
                 if (premium.plan != Plan.LIFETIME) item(key = "manage") { ManageRow() }
             }
-            !e.storeAvailable -> note("Premium is sold through the Google Play version of KLIQ TV. This version was downloaded directly and includes everything in the free version.")
+            !e.storeAvailable -> note(tr("Premium is sold through the Google Play version of KLIQ TV. This version was downloaded directly and includes everything in the free version."))
             else -> {
-                if (status is Entitlement.OnHold) { item(key = "hold") { InlineError("Your last payment did not go through, so Premium is paused. Update your payment method in Google Play to get it back.", Modifier.fillMaxWidth()) }; item(key = "manage") { ManageRow() } }
-                if (status == Entitlement.Pending) note("Your payment is being processed. Premium unlocks as soon as Google Play confirms it.")
+                if (status is Entitlement.OnHold) { item(key = "hold") { InlineError(tr("Your last payment did not go through, so Premium is paused. Update your payment method in Google Play to get it back."), Modifier.fillMaxWidth()) }; item(key = "manage") { ManageRow() } }
+                if (status == Entitlement.Pending) note(tr("Your payment is being processed. Premium unlocks as soon as Google Play confirms it."))
                 message?.let { item(key = "message") { InlineError(it, Modifier.fillMaxWidth()) } }
                 val list = offers
                 when {
-                    list == null -> item(key = "loading") { Loading(Modifier.fillMaxWidth().padding(Space.xl), "Getting prices from Google Play") }
-                    list.isEmpty() -> item(key = "none") { KRow("Prices could not be loaded", { attempt++ }, icon = KIcons.Refresh, detail = "Check your connection and that you are signed in to Google Play, then try again") }
+                    list == null -> item(key = "loading") { Loading(Modifier.fillMaxWidth().padding(Space.xl), tr("Getting prices from Google Play")) }
+                    list.isEmpty() -> item(key = "none") { KRow(tr("Prices could not be loaded"), { attempt++ }, icon = KIcons.Refresh, detail = tr("Check your connection and that you are signed in to Google Play, then try again")) }
                     else -> items(list, key = { it.plan }) { o -> OfferRow(o) { message = null; activity?.let { e.buy(it, o) } } }
                 }
             }
         }
-        if (e.storeAvailable) item(key = "restore") { KRow(if (restoring) "Checking your purchases" else "Restore purchases", { scope.launch { restoring = true; val reached = e.sync(); restoring = false; message = if (!reached) "Google Play could not be reached. Check your connection and try again." else if (!e.entitlement.value.isPremium) "No purchase was found for this Google account." else null } }, icon = KIcons.Refresh) }
-        section("What Premium adds")
+        if (e.storeAvailable) item(key = "restore") { KRow(if (restoring) tr("Checking your purchases") else tr("Restore purchases"), { scope.launch { restoring = true; val reached = e.sync(); restoring = false; message = if (!reached) tr("Google Play could not be reached. Check your connection and try again.") else if (!e.entitlement.value.isPremium) tr("No purchase was found for this Google account.") else null } }, icon = KIcons.Refresh) }
+        section(tr("What Premium adds"))
         items(benefits, key = { it.first }) { (title, detail) -> Benefit(title, detail) }
-        section("Always free")
-        terms("Live TV with the full guide, one playlist (M3U or Xtream), automatic guides for your countries, channel matching, favorites, search, audio and subtitle choices, and dark and light themes.")
+        section(tr("Always free"))
+        terms(tr("Live TV with the full guide, one playlist (M3U or Xtream), automatic guides for your countries, channel matching, favorites, search, audio and subtitle choices, and dark and light themes."))
         if (e.storeAvailable) {
-            terms("Payment is taken by Google Play. Subscriptions renew at the price shown unless you cancel at least 24 hours before the period ends. Cancel any time in Google Play under Payments and subscriptions. If a free trial is offered, you are charged when it ends unless you cancel first.")
-            terms("Premium unlocks features of this app. It does not include any channels or TV subscription.")
-            item(key = "terms") { KRow("Terms of service", { app.push(Page.Document("Terms of service", "legal/terms.md")) }) }
-            item(key = "privacy") { KRow("Privacy policy", { app.push(Page.Document("Privacy policy", "legal/privacy.md")) }) }
+            terms(tr("Payment is taken by Google Play. Subscriptions renew at the price shown unless you cancel at least 24 hours before the period ends. Cancel any time in Google Play under Payments and subscriptions. If a free trial is offered, you are charged when it ends unless you cancel first."))
+            terms(tr("Premium unlocks features of this app. It does not include any channels or TV subscription."))
+            item(key = "terms") { KRow(tr("Terms of service"), { app.push(Page.Document(tr("Terms of service"), "legal/terms.md")) }) }
+            item(key = "privacy") { KRow(tr("Privacy policy"), { app.push(Page.Document(tr("Privacy policy"), "legal/privacy.md")) }) }
         }
     }
 }
 
 @Composable
-private fun ManageRow() { val context = androidx.compose.ui.platform.LocalContext.current; KRow("Manage in Google Play", { openLink(context, "https://play.google.com/store/account/subscriptions?sku=kliq_premium&package=${context.packageName}") }, icon = KIcons.Premium) }
+private fun ManageRow() { val context = androidx.compose.ui.platform.LocalContext.current; KRow(tr("Manage in Google Play"), { openLink(context, "https://play.google.com/store/account/subscriptions?sku=kliq_premium&package=${context.packageName}") }, icon = KIcons.Premium) }
 
 @Composable
 private fun OfferRow(o: Offer, onClick: () -> Unit) = KSurface(onClick, Modifier.fillMaxWidth(), memo = o.plan.name, color = Kliq.colors.raised) {

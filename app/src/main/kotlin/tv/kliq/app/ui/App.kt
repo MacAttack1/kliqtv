@@ -1,5 +1,6 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -64,7 +65,7 @@ fun KliqApp(app: AppModel, settings: Settings, activity: Activity?, onPip: (() -
                 if (!app.pictureInPicture) Shell(app, settings, activity, hidden = fullscreen)
                 VideoHost(player, placement, fullscreen, settings.aspect, overlay = {
                     PlaybackStatus(live, player, compact = true)
-                    if (Kliq.form.isTouch) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Full screen") { if (app.tab == Tab.LIVE && app.pages.isEmpty()) live.fullscreen = true else app.open(Tab.LIVE) })
+                    if (Kliq.form.isTouch) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Full screen")) { if (app.tab == Tab.LIVE && app.pages.isEmpty()) live.fullscreen = true else app.open(Tab.LIVE) })
                 })
                 if (live.fullscreen && !app.pictureInPicture && live.playing != null) FullscreenPlayer(live, player, settings, app::change, onExit = { live.fullscreen = false }, onPip = onPip, onActions = { actions = it })
                 actions?.let { ChannelActions(app, it) { actions = null } }
@@ -145,7 +146,7 @@ private fun PageContent(app: AppModel, settings: Settings, page: Page, activity:
     Page.Appearance -> AppearancePage(app, settings)
     Page.HomeLayout -> HomeLayoutPage(app, settings)
     Page.HiddenChannels -> HiddenChannelsPage(app)
-    Page.FavoriteOrder -> OrderPage(app, "Order of favorites", ChannelFilter.Favorites) { app.graph.channels.reorderFavorites(it) }
+    Page.FavoriteOrder -> OrderPage(app, tr("Order of favorites"), ChannelFilter.Favorites) { app.graph.channels.reorderFavorites(it) }
     is Page.GroupOrder -> OrderPage(app, page.name, ChannelFilter.Custom(page.id)) { app.graph.channels.reorderGroup(page.id, it) }
     is Page.Group -> GroupPage(app, page.id)
     Page.Groups -> GroupsPage(app)

@@ -49,6 +49,11 @@ class TvPagesTest {
         rig.press(KEYCODE_MENU); rig.waitFor("Hide channel"); rig.press(KEYCODE_DPAD_DOWN, 4); rig.press(KEYCODE_DPAD_CENTER); rig.until("hidden") { rig.app.live.ids.size == 59 }
     }
 
+    @Test fun `long German texts fit on a TV`() {
+        rig.seed(); rig.settings { it.copy(language = "de") }; rig.start(); rig.waitFor("Läuft jetzt"); rig.shot("de-home"); rig.go(Tab.LIVE); rig.waitFor("North News"); rig.shot("de-live"); rig.press(KEYCODE_DPAD_LEFT); rig.waitFor("Anzeigen"); rig.shot("de-filters"); rig.press(KEYCODE_BACK)
+        listOf(Page.GuideSources to "Guides jetzt aktualisieren", Page.PlaylistForm(null) to "Playlist-Adresse", Page.Premium to "Käufe wiederherstellen").forEach { (page, text) -> rule.runOnUiThread { rig.app.push(page) }; rig.waitFor(text); rig.shot("de-${page.toString().substringBefore('(').lowercase()}"); rig.press(KEYCODE_BACK); rig.until("closed") { rig.app.pages.isEmpty() } }
+    }
+
     @Test fun `every settings page opens and closes`() {
         rig.seed(); rig.start(); rig.go(Tab.SETTINGS); rig.waitFor("Playlists"); rig.shot("settings"); rig.focused("Playlists")
         val id = runBlocking { rig.graph.db.playlists().all().first().id }; val channel = rig.app.live.ids[0]

@@ -1,5 +1,6 @@
 package tv.kliq.app
 
+import tv.kliq.app.ui.util.tr
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -34,6 +35,6 @@ object CrashLog {
     fun share(context: Context): Boolean = runCatching {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, read(context))
         if (send.resolveActivity(context.packageManager) == null) return false
-        context.startActivity(Intent.createChooser(send, "Report the last crash")); true
+        context.startActivity(Intent.createChooser(send, tr("Report the last crash"))); true
     }.getOrDefault(false)
 }

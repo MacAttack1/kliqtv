@@ -1,5 +1,6 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +71,7 @@ suspend fun AppModel.withGuide(rows: List<ChannelRow>): List<ChannelNow> {
     return rows.map { ChannelNow(it, it.epgChannelId?.let(guide::get) ?: NowNext(null, null)) }
 }
 
-fun homeSectionName(s: HomeSection) = when (s) { HomeSection.CONTINUE -> "Continue watching"; HomeSection.FAVORITES -> "Favorites"; HomeSection.RECENT -> "Recently watched"; HomeSection.ON_NOW -> "On now"; HomeSection.CATEGORIES -> "Browse"; HomeSection.ADDED -> "New in your playlists"; HomeSection.PLAYLISTS -> "Your playlists" }
+fun homeSectionName(s: HomeSection) = when (s) { HomeSection.CONTINUE -> tr("Continue watching"); HomeSection.FAVORITES -> tr("Favorites"); HomeSection.RECENT -> tr("Recently watched"); HomeSection.ON_NOW -> tr("On now"); HomeSection.CATEGORIES -> tr("Browse"); HomeSection.ADDED -> tr("New in your playlists"); HomeSection.PLAYLISTS -> tr("Your playlists") }
 
 private const val HOME_ROW = 20
 private const val ON_NOW_POOL = 80
@@ -105,10 +106,10 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
                 when (section) {
                     HomeSection.CONTINUE -> d.rows.getValue(section).firstOrNull()?.let { ch -> item(key = section) { ContinueCard(app, ch, Modifier.padding(horizontal = side), { actions = ch.channel }) { app.watch(ch.channel.id, true) } } }
                     HomeSection.CATEGORIES -> { val list = app.live.choices.categories.filter { ChannelFilter.Standard(it.category).key !in settings.hiddenFilters }.sortedBy { it.category.ordinal }
-                        if (list.isNotEmpty()) item(key = section) { HomeRow(homeSectionName(section), side) { item(key = "all") { KChip("All channels", false, { app.browse(ChannelFilter.All) }) }; items(list, key = { it.category }) { KChip(categoryName(it.category), false, { app.browse(ChannelFilter.Standard(it.category)) }) } } } }
+                        if (list.isNotEmpty()) item(key = section) { HomeRow(homeSectionName(section), side) { item(key = "all") { KChip(tr("All channels"), false, { app.browse(ChannelFilter.All) }) }; items(list, key = { it.category }) { KChip(categoryName(it.category), false, { app.browse(ChannelFilter.Standard(it.category)) }) } } } }
                     // With one playlist this row would repeat what Live TV already shows.
                     HomeSection.PLAYLISTS -> if (d.playlists.size > 1) item(key = section) { HomeRow(homeSectionName(section), side) { items(d.playlists, key = { it.id }) { PlaylistCard(it) { app.browse(ChannelFilter.Playlist(it.id)) } } } }
-                    else -> { val list = d.rows.getValue(section); if (list.isNotEmpty()) item(key = section) { HomeRow(if (section == HomeSection.ON_NOW && list.none { it.guide.now != null }) "Your channels" else homeSectionName(section), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "${section.name}:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
+                    else -> { val list = d.rows.getValue(section); if (list.isNotEmpty()) item(key = section) { HomeRow(if (section == HomeSection.ON_NOW && list.none { it.guide.now != null }) tr("Your channels") else homeSectionName(section), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "${section.name}:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
                 }
             }
             d.starters.forEach { (category, list) -> item(key = "starter:$category") { HomeRow(categoryName(category), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "$category:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
@@ -122,7 +123,7 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
 private fun SlowLoading() {
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(500); show = true }
-    if (show) Loading(Modifier.fillMaxSize(), "Getting your channels ready") else Box(Modifier.fillMaxSize())
+    if (show) Loading(Modifier.fillMaxSize(), tr("Getting your channels ready")) else Box(Modifier.fillMaxSize())
 }
 
 @Composable
@@ -135,13 +136,13 @@ private fun HomeRow(title: String, side: androidx.compose.ui.unit.Dp, content: a
 @Composable
 private fun ContinueCard(app: AppModel, item: ChannelNow, modifier: Modifier, onLong: () -> Unit, onClick: () -> Unit) {
     val now = item.guide.now; val clock = rememberClockFormat(); val tv = Kliq.form.isTv
-    KSurface(onClick, modifier.widthIn(max = 720.dp).fillMaxWidth().semantics { contentDescription = "Continue watching ${item.channel.name}" }, memo = "continue", onLongClick = onLong, color = Kliq.colors.surface) {
+    KSurface(onClick, modifier.widthIn(max = 720.dp).fillMaxWidth().semantics { contentDescription = tr("Continue watching {0}", item.channel.name) }, memo = "continue", onLongClick = onLong, color = Kliq.colors.surface) {
         Row(Modifier.padding(if (tv) 20.dp else Space.l), Arrangement.spacedBy(if (tv) Space.xl else Space.l), Alignment.CenterVertically) {
             ChannelLogo(item.channel.logo, item.channel.name, if (tv) 88.dp else 60.dp)
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                Text(if (now != null) "Continue watching ${item.channel.name}" else "Continue watching", style = Kliq.type.label, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (now != null) tr("Continue watching {0}", item.channel.name) else tr("Continue watching"), style = Kliq.type.label, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(now?.title ?: item.channel.name, style = Kliq.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (now != null) { ProgressLine(progress(now.start, now.stop, app.live.now), Modifier.fillMaxWidth().padding(vertical = 4.dp), 4.dp); Text("${minutesLeft(now.stop, app.live.now)}${item.guide.next?.let { ", then ${it.title} at ${clock(it.start)}" }.orEmpty()}", style = Kliq.type.time, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                if (now != null) { ProgressLine(progress(now.start, now.stop, app.live.now), Modifier.fillMaxWidth().padding(vertical = 4.dp), 4.dp); Text("${minutesLeft(now.stop, app.live.now)}${item.guide.next?.let { tr(", then {0} at {1}", it.title, clock(it.start)) }.orEmpty()}", style = Kliq.type.time, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
@@ -155,7 +156,7 @@ fun ChannelCard(item: ChannelNow, at: Long, memo: String, onLong: () -> Unit, mo
             Box(Modifier.fillMaxWidth().height(if (Kliq.form.isTv) 92.dp else 80.dp).background(LogoPlate), Alignment.Center) { ChannelLogo(item.channel.logo, item.channel.name, 56.dp) }
             Column(Modifier.padding(Space.m, Space.s)) {
                 Text(item.channel.name, style = Kliq.type.item, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(now?.title ?: "Live", style = Kliq.type.small, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(now?.title ?: tr("Live"), style = Kliq.type.small, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             ProgressLine(if (now != null) progress(now.start, now.stop, at) else 0f, Modifier.fillMaxWidth())
         }

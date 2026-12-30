@@ -17,6 +17,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import tv.kliq.app.ui.util.Strings
+import tv.kliq.app.ui.util.tr
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -295,7 +297,7 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
             (0 until group.length).filter { group.isTrackSupported(it) }.map { i ->
                 val f = group.getTrackFormat(i)
                 val language = f.language?.takeIf { it != "und" }
-                val name = f.label ?: language?.let { java.util.Locale.forLanguageTag(it).displayLanguage.replaceFirstChar(Char::uppercase) } ?: "$fallback ${g + 1}"
+                val name = f.label ?: language?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(Strings.locale).replaceFirstChar(Char::uppercase) } ?: "${tr(fallback)} ${g + 1}"
                 val channels = if (type == C.TRACK_TYPE_AUDIO && f.channelCount >= 6) ", surround" else ""
                 TrackOption("${group.mediaTrackGroup.id}/$g/$i", name + channels, language, group.isTrackSelected(i))
             }

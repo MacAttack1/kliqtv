@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.live
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -30,11 +31,11 @@ import tv.kliq.core.guide.progress
 fun ChannelActions(app: AppModel, channel: ChannelRow, onClose: () -> Unit) {
     val hidden by produceState(false, channel.id) { value = app.graph.channels.prefs(channel.id).hidden }
     KSheet(onClose, channel.name) {
-        KRow("Watch", { app.watch(channel.id, true); onClose() }, icon = KIcons.Play)
-        KRow(if (channel.favorite) "Remove from favorites" else "Add to favorites", { app.live.toggleFavorite(channel.id, !channel.favorite); onClose() }, icon = if (channel.favorite) KIcons.StarFilled else KIcons.Star)
-        KRow("Edit channel", { app.live.fullscreen = false; app.push(Page.ChannelEditor(channel.id)); onClose() }, detail = "Name, logo, country and groups", icon = KIcons.Edit)
-        KRow("Match to the guide", { app.live.fullscreen = false; app.push(Page.GuideMatch(channel.id)); onClose() }, detail = if (channel.epgChannelId == null) "No listings are linked yet" else "Listings are linked", icon = KIcons.Guide)
-        KRow(if (hidden) "Show in lists again" else "Hide channel", { app.launch { app.graph.channels.setHidden(channel.id, !hidden) }; onClose() }, detail = if (hidden) null else "Bring it back from Settings", icon = if (hidden) KIcons.Show else KIcons.Hide)
+        KRow(tr("Watch"), { app.watch(channel.id, true); onClose() }, icon = KIcons.Play)
+        KRow(if (channel.favorite) tr("Remove from favorites") else tr("Add to favorites"), { app.live.toggleFavorite(channel.id, !channel.favorite); onClose() }, icon = if (channel.favorite) KIcons.StarFilled else KIcons.Star)
+        KRow(tr("Edit channel"), { app.live.fullscreen = false; app.push(Page.ChannelEditor(channel.id)); onClose() }, detail = tr("Name, logo, country and groups"), icon = KIcons.Edit)
+        KRow(tr("Match to the guide"), { app.live.fullscreen = false; app.push(Page.GuideMatch(channel.id)); onClose() }, detail = if (channel.epgChannelId == null) tr("No listings are linked yet") else tr("Listings are linked"), icon = KIcons.Guide)
+        KRow(if (hidden) tr("Show in lists again") else tr("Hide channel"), { app.launch { app.graph.channels.setHidden(channel.id, !hidden) }; onClose() }, detail = if (hidden) null else tr("Bring it back from Settings"), icon = if (hidden) KIcons.Show else KIcons.Hide)
     }
 }
 
@@ -45,9 +46,9 @@ fun ProgrammeDetails(app: AppModel, channel: ChannelRow, programme: ProgrammeRow
     val now = app.live.now; val live = now in programme.start until programme.stop
     KSheet(onClose, programme.title) {
         ProgrammeText(programme, full, now, Modifier.padding(horizontal = Space.l).padding(bottom = Space.m), channel.name)
-        if (live) KRow("Watch now", { app.watch(channel.id, true); onClose() }, icon = KIcons.Play)
-        else KRow("Watch ${channel.name}", { app.watch(channel.id, true); onClose() }, detail = app.live.row(app.live.cursor)?.takeIf { it.channel.id == channel.id }?.nowNext(now)?.now?.let { "On now: ${it.title}" }, icon = KIcons.Play)
-        KRow(if (channel.favorite) "Remove channel from favorites" else "Add channel to favorites", { app.live.toggleFavorite(channel.id, !channel.favorite); onClose() }, icon = if (channel.favorite) KIcons.StarFilled else KIcons.Star)
+        if (live) KRow(tr("Watch now"), { app.watch(channel.id, true); onClose() }, icon = KIcons.Play)
+        else KRow(tr("Watch {0}", channel.name), { app.watch(channel.id, true); onClose() }, detail = app.live.row(app.live.cursor)?.takeIf { it.channel.id == channel.id }?.nowNext(now)?.now?.let { tr("On now: {0}", it.title) }, icon = KIcons.Play)
+        KRow(if (channel.favorite) tr("Remove channel from favorites") else tr("Add channel to favorites"), { app.live.toggleFavorite(channel.id, !channel.favorite); onClose() }, icon = if (channel.favorite) KIcons.StarFilled else KIcons.Star)
     }
 }
 
@@ -57,7 +58,7 @@ fun ProgrammeText(p: ProgrammeRow, full: ProgrammeEntity?, now: Long, modifier: 
     Column(modifier, Arrangement.spacedBy(6.dp)) {
         val extra = listOfNotNull(p.episode, p.subtitle).joinToString(", ")
         if (extra.isNotEmpty()) Text(extra, style = Kliq.type.label, maxLines = 1)
-        Text(listOfNotNull(channelName, "${if (live) "" else day(p.start) + ", "}${clock(p.start)} to ${clock(p.stop)}", p.category, if (live) minutesLeft(p.stop, now) else null).joinToString(", "), style = Kliq.type.time, color = Kliq.colors.muted)
+        Text(listOfNotNull(channelName, tr("{0}{1} to {2}", if (live) "" else day(p.start) + ", ", clock(p.start), clock(p.stop)), p.category, if (live) minutesLeft(p.stop, now) else null).joinToString(", "), style = Kliq.type.time, color = Kliq.colors.muted)
         if (live) ProgressLine(progress(p.start, p.stop, now), Modifier.padding(vertical = 4.dp))
         full?.description?.let { Text(it, style = Kliq.type.body, maxLines = lines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
     }

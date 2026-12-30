@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.live
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,8 +77,8 @@ fun LiveScreen(app: AppModel, settings: Settings, rail: FocusRequester?, entry: 
 
 @Composable
 fun NoChannels(app: AppModel, entry: FocusRequester) = Box(Modifier.fillMaxSize(), Alignment.Center) {
-    Notice("Add a playlist to start watching", "KLIQ TV plays the channels you already have. Add an M3U playlist or an Xtream login from your provider.", icon = KIcons.Playlist) {
-        KButton("Add playlist", { app.push(Page.PlaylistForm(null)) }, Modifier.focusRequester(entry), primary = true, icon = KIcons.Add)
+    Notice(tr("Add a playlist to start watching"), tr("KLIQ TV plays the channels you already have. Add an M3U playlist or an Xtream login from your provider."), icon = KIcons.Playlist) {
+        KButton(tr("Add playlist"), { app.push(Page.PlaylistForm(null)) }, Modifier.focusRequester(entry), primary = true, icon = KIcons.Add)
     }
     if (Kliq.form.isTv) LaunchedEffect(Unit) { awaitFrame(); runCatching { entry.requestFocus() } }
 }
@@ -112,14 +113,14 @@ private fun TvLive(app: AppModel, settings: Settings, rail: FocusRequester?, ent
         } else Row(Modifier.fillMaxSize().padding(start = Space.xl, end = 32.dp, top = 24.dp), Arrangement.spacedBy(Space.xl)) {
             Column(Modifier.weight(1f)) {
                 head(); Spacer(Modifier.height(Space.m))
-                if (model.ids.isEmpty()) Notice("Nothing here", "No channels match this choice.") else
+                if (model.ids.isEmpty()) Notice(tr("Nothing here"), tr("No channels match this choice.")) else
                     TvChannelList(model, settings.logoSize, entry, Modifier.weight(1f).fillMaxWidth().focusTracked { inList = it }, onExitUp = { header.requestFocus() }, onExitLeft = { filters = true }, onExitRight = { runCatching { side.requestFocus() } }, onSelect = ::select, onActions = onActions)
             }
             Column(Modifier.width(352.dp), Arrangement.spacedBy(Space.m)) {
                 Preview(app, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                 Row(Modifier.onPreviewKeyEvent { it.key == Key.DirectionDown }, Arrangement.spacedBy(Space.s)) {
-                    KButton("Full screen", { if (model.playing == null) select(model.cursor); model.fullscreen = true }, Modifier.focusRequester(side), icon = KIcons.Expand)
-                    focusedRow?.channel?.let { ch -> KIconButton(if (ch.favorite) KIcons.StarFilled else KIcons.Star, if (ch.favorite) "Remove from favorites" else "Add to favorites", { model.toggleFavorite(ch.id, !ch.favorite) }); KIconButton(KIcons.More, "More for ${ch.name}", { onActions(ch) }) }
+                    KButton(tr("Full screen"), { if (model.playing == null) select(model.cursor); model.fullscreen = true }, Modifier.focusRequester(side), icon = KIcons.Expand)
+                    focusedRow?.channel?.let { ch -> KIconButton(if (ch.favorite) KIcons.StarFilled else KIcons.Star, if (ch.favorite) tr("Remove from favorites") else tr("Add to favorites"), { model.toggleFavorite(ch.id, !ch.favorite) }); KIconButton(KIcons.More, tr("More for {0}", ch.name), { onActions(ch) }) }
                 }
                 FocusedInfo(app, focusedRow?.channel, focusedProgramme, 7)
             }
@@ -140,20 +141,20 @@ private fun LiveHeader(model: LiveModel, focus: FocusRequester, onFilters: () ->
             }
         }
         Spacer(Modifier.weight(0.01f))
-        if (model.layout == LiveLayout.GUIDE && !model.atNow) KChip("Go to now", false, model::jumpToNow, icon = KIcons.Clock)
+        if (model.layout == LiveLayout.GUIDE && !model.atNow) KChip(tr("Go to now"), false, model::jumpToNow, icon = KIcons.Clock)
         LayoutSwitch(model)
     }
 }
 
 @Composable
 private fun LayoutSwitch(model: LiveModel) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-    KChip("List", model.layout == LiveLayout.LIST, { model.switchLayout(LiveLayout.LIST) }, icon = KIcons.List)
-    KChip("Guide", model.layout == LiveLayout.GUIDE, { model.switchLayout(LiveLayout.GUIDE) }, icon = KIcons.Guide)
+    KChip(tr("List"), model.layout == LiveLayout.LIST, { model.switchLayout(LiveLayout.LIST) }, icon = KIcons.List)
+    KChip(tr("Guide"), model.layout == LiveLayout.GUIDE, { model.switchLayout(LiveLayout.GUIDE) }, icon = KIcons.Guide)
 }
 
 @Composable
 private fun Preview(app: AppModel, modifier: Modifier) = Box(modifier.clip(Shapes.medium)) {
-    if (app.live.playing == null) Box(Modifier.fillMaxSize().background(Kliq.colors.surface), Alignment.Center) { Text("Choose a channel to watch", style = Kliq.type.body, color = Kliq.colors.muted) }
+    if (app.live.playing == null) Box(Modifier.fillMaxSize().background(Kliq.colors.surface), Alignment.Center) { Text(tr("Choose a channel to watch"), style = Kliq.type.body, color = Kliq.colors.muted) }
     else VideoSlot(Modifier.fillMaxSize())
 }
 
@@ -165,7 +166,7 @@ private fun FocusedInfo(app: AppModel, channel: ChannelRow?, programme: Programm
     Column(Modifier.padding(horizontal = Space.m), Arrangement.spacedBy(4.dp)) {
         Text(programme?.title ?: channel.name, style = Kliq.type.heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (programme != null) ProgrammeText(programme, full, app.live.now, channelName = channel.name, lines = lines)
-        else Text(if (channel.epgChannelId == null) "No listings for this channel. Hold OK to match it to the guide." else "No listing for this time.", style = Kliq.type.body, color = Kliq.colors.muted)
+        else Text(if (channel.epgChannelId == null) tr("No listings for this channel. Hold OK to match it to the guide.") else tr("No listing for this time."), style = Kliq.type.body, color = Kliq.colors.muted)
     }
 }
 
@@ -186,10 +187,10 @@ private fun TouchLive(app: AppModel, settings: Settings, onActions: (ChannelRow)
             }
             FilterChips(model, settings, { filters = true })
             Spacer(Modifier.height(Space.s))
-            if (model.ids.isEmpty()) Notice("Nothing here", "No channels match this choice.")
+            if (model.ids.isEmpty()) Notice(tr("Nothing here"), tr("No channels match this choice."))
             else if (model.layout == LiveLayout.GUIDE) Box(Modifier.weight(1f)) {
                 GuideGrid(model, settings.logoSize, Modifier.fillMaxSize().padding(start = Space.s), onChannel = ::select, onProgramme = { i, p -> model.row(i)?.let { onDetails(it.channel, p) } }, onActions = onActions, padding = PaddingValues(bottom = 72.dp))
-                if (!(model.now >= model.guideStart && model.now < model.guideStart + 3_600_000)) KButton("Go to now", model::jumpToNow, Modifier.align(Alignment.BottomEnd).padding(Space.l), icon = KIcons.Clock, primary = true)
+                if (!(model.now >= model.guideStart && model.now < model.guideStart + 3_600_000)) KButton(tr("Go to now"), model::jumpToNow, Modifier.align(Alignment.BottomEnd).padding(Space.l), icon = KIcons.Clock, primary = true)
             } else TouchChannelList(model, settings.logoSize, Modifier.weight(1f), PaddingValues(horizontal = Space.s, vertical = Space.xs), ::select, onActions)
         }
     }
@@ -204,7 +205,7 @@ private fun TouchLive(app: AppModel, settings: Settings, onActions: (ChannelRow)
         browser(Modifier.weight(1f))
     } else Column(Modifier.fillMaxSize()) { if (model.playing != null) player(Modifier.fillMaxWidth()); browser(Modifier.weight(1f)) }
 
-    if (filters) KSheet({ filters = false }, "Show", scroll = false) { FilterList(model, settings, app::change, { filters = false }) }
+    if (filters) KSheet({ filters = false }, tr("Show"), scroll = false) { FilterList(model, settings, app::change, { filters = false }) }
 }
 
 @Composable
@@ -223,8 +224,8 @@ private fun TouchPlayerInfo(app: AppModel, onActions: (ChannelRow) -> Unit, modi
             Text(now?.title ?: ch.name, style = Kliq.type.heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (now != null) ProgrammeText(now, null, app.live.now, channelName = ch.name)
         }
-        KIconButton(if (ch.favorite) KIcons.StarFilled else KIcons.Star, if (ch.favorite) "Remove from favorites" else "Add to favorites", { app.live.toggleFavorite(ch.id, !ch.favorite) }, tint = if (ch.favorite) Kliq.colors.accentText else androidx.compose.ui.graphics.Color.Unspecified)
-        KIconButton(KIcons.More, "More for ${ch.name}", { onActions(ch) })
-        KIconButton(KIcons.Close, "Stop", app.live::stop)
+        KIconButton(if (ch.favorite) KIcons.StarFilled else KIcons.Star, if (ch.favorite) tr("Remove from favorites") else tr("Add to favorites"), { app.live.toggleFavorite(ch.id, !ch.favorite) }, tint = if (ch.favorite) Kliq.colors.accentText else androidx.compose.ui.graphics.Color.Unspecified)
+        KIconButton(KIcons.More, tr("More for {0}", ch.name), { onActions(ch) })
+        KIconButton(KIcons.Close, tr("Stop"), app.live::stop)
     }
 }

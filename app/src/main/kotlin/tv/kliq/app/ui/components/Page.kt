@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.components
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -94,7 +95,7 @@ fun PageScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modi
         LazyColumn(Modifier.weight(1f).fillMaxHeight().imePadding().focusRequester(list).focusGroup(), state, PaddingValues(top = 36.dp, bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = if (onBack != null) Space.s else Space.l, vertical = Space.s), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) KIconButton(KIcons.Back, "Back", onBack)
+            if (onBack != null) KIconButton(KIcons.Back, tr("Back"), onBack)
             Text(title, Modifier.padding(start = if (onBack != null) Space.xs else 0.dp, top = Space.s, bottom = Space.s).semantics { heading() }, style = Kliq.type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         LazyColumn(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().imePadding(), state, PaddingValues(start = Space.s, end = Space.s, bottom = Space.xxl), verticalArrangement = Arrangement.spacedBy(spacing)) {

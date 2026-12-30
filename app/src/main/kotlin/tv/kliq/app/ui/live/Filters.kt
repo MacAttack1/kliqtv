@@ -1,5 +1,7 @@
 package tv.kliq.app.ui.live
 
+import tv.kliq.app.ui.shown
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
@@ -44,12 +46,12 @@ import tv.kliq.app.ui.theme.Space
 import tv.kliq.core.category.Category
 import tv.kliq.core.country.Countries
 
-fun categoryName(c: Category) = when (c) { Category.ENTERTAINMENT -> "Entertainment"; Category.MOVIES -> "Movies"; Category.SPORTS -> "Sports"; Category.NEWS -> "News"; Category.DOCUMENTARY -> "Documentary"; Category.KIDS -> "Kids"; Category.MUSIC -> "Music" }
+fun categoryName(c: Category) = when (c) { Category.ENTERTAINMENT -> tr("Entertainment"); Category.MOVIES -> tr("Movies"); Category.SPORTS -> tr("Sports"); Category.NEWS -> tr("News"); Category.DOCUMENTARY -> tr("Documentary"); Category.KIDS -> tr("Kids"); Category.MUSIC -> tr("Music") }
 
 fun filterName(f: ChannelFilter, choices: FilterChoices): String = when (f) {
-    ChannelFilter.All -> "All channels"; ChannelFilter.Favorites -> "Favorites"; ChannelFilter.Recent -> "Recently watched"; ChannelFilter.Added -> "Recently added"; ChannelFilter.Hidden -> "Hidden channels"
-    is ChannelFilter.Standard -> categoryName(f.category); is ChannelFilter.InCountry -> Countries[f.code]?.name ?: f.code; is ChannelFilter.Group -> f.name
-    is ChannelFilter.Custom -> choices.custom.find { it.id == f.id }?.name ?: "Group"; is ChannelFilter.Playlist -> "Playlist"
+    ChannelFilter.All -> tr("All channels"); ChannelFilter.Favorites -> tr("Favorites"); ChannelFilter.Recent -> tr("Recently watched"); ChannelFilter.Added -> tr("Recently added"); ChannelFilter.Hidden -> tr("Hidden channels")
+    is ChannelFilter.Standard -> categoryName(f.category); is ChannelFilter.InCountry -> Countries[f.code]?.shown() ?: f.code; is ChannelFilter.Group -> f.name
+    is ChannelFilter.Custom -> choices.custom.find { it.id == f.id }?.name ?: tr("Group"); is ChannelFilter.Playlist -> tr("Playlist")
 }
 
 class FilterItem(val filter: ChannelFilter, val name: String, val count: Int?, val flag: String? = null)
@@ -64,17 +66,17 @@ private fun sections(c: FilterChoices, s: Settings, showHidden: Boolean): List<F
     val groups = c.groups.map { item(ChannelFilter.Group(it.name), it.count) }
     val pinned = (main + categories + countries + groups).filter { it.filter.key in s.favoriteFilters }
     fun List<FilterItem>.shown() = filter { it.filter.key !in s.favoriteFilters && (showHidden || it.filter.key !in s.hiddenFilters) }
-    return listOf(FilterSection(null, main.filter { it.filter == ChannelFilter.All } + pinned + main.filter { it.filter != ChannelFilter.All }.shown()), FilterSection("Categories", categories.shown()), FilterSection("Countries", countries.shown()), FilterSection("From your playlists", groups.shown())).filter { it.items.isNotEmpty() }
+    return listOf(FilterSection(null, main.filter { it.filter == ChannelFilter.All } + pinned + main.filter { it.filter != ChannelFilter.All }.shown()), FilterSection(tr("Categories"), categories.shown()), FilterSection(tr("Countries"), countries.shown()), FilterSection(tr("From your playlists"), groups.shown())).filter { it.items.isNotEmpty() }
 }
 
 /** Filters most people reach for, one tap away on touch screens. */
 @Composable
 fun FilterChips(model: LiveModel, settings: Settings, onMore: () -> Unit, modifier: Modifier = Modifier) {
     val all = remember(model.choices, settings.favoriteFilters, settings.hiddenFilters) { sections(model.choices, settings, false) }
-    val quick = (all.firstOrNull()?.items.orEmpty() + all.find { it.title == "Categories" }?.items.orEmpty()).let { list -> if (list.any { it.filter == model.filter }) list else listOf(FilterItem(model.filter, filterName(model.filter, model.choices), null)) + list }
+    val quick = (all.firstOrNull()?.items.orEmpty() + all.find { it.title == tr("Categories") }?.items.orEmpty()).let { list -> if (list.any { it.filter == model.filter }) list else listOf(FilterItem(model.filter, filterName(model.filter, model.choices), null)) + list }
     Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.l), Arrangement.spacedBy(Space.s)) {
         quick.forEach { KChip(it.name, it.filter == model.filter, { model.choose(it.filter) }) }
-        KChip("More", false, onMore, icon = KIcons.Tune)
+        KChip(tr("More"), false, onMore, icon = KIcons.Tune)
     }
 }
 
@@ -89,16 +91,16 @@ fun FilterList(model: LiveModel, settings: Settings, onSettings: ((Settings) -> 
             items(section.items, key = { it.filter.key }) { f ->
                 val selected = f.filter == model.filter
                 KRow(f.name, { model.choose(f.filter); onDone() }, if (selected && selectedFocus != null) Modifier.focusRequester(selectedFocus) else Modifier, value = listOfNotNull(f.flag, f.count?.let { "%,d".format(it) }).joinToString("  ").ifEmpty { null }, selected = selected,
-                    detail = if (f.filter.key in settings.hiddenFilters) "Hidden" else null, onLongClick = if (f.filter == ChannelFilter.All) null else ({ managing = f }))
+                    detail = if (f.filter.key in settings.hiddenFilters) tr("Hidden") else null, onLongClick = if (f.filter == ChannelFilter.All) null else ({ managing = f }))
             }
         }
-        if (settings.hiddenFilters.isNotEmpty()) item(key = "hidden") { KRow(if (showHidden) "Do not show hidden" else "Show hidden", { showHidden = !showHidden }, icon = if (showHidden) KIcons.Hide else KIcons.Show) }
+        if (settings.hiddenFilters.isNotEmpty()) item(key = "hidden") { KRow(if (showHidden) tr("Do not show hidden") else tr("Show hidden"), { showHidden = !showHidden }, icon = if (showHidden) KIcons.Hide else KIcons.Show) }
     }
     managing?.let { f ->
         val key = f.filter.key; val pinned = key in settings.favoriteFilters; val hidden = key in settings.hiddenFilters
         KSheet({ managing = null }, f.name) {
-            KRow(if (pinned) "Unpin" else "Pin to the top", { onSettings { it.copy(favoriteFilters = if (pinned) it.favoriteFilters - key else it.favoriteFilters + key, hiddenFilters = it.hiddenFilters - key) }; managing = null }, icon = KIcons.Pin)
-            KRow(if (hidden) "Show again" else "Hide", { onSettings { it.copy(hiddenFilters = if (hidden) it.hiddenFilters - key else it.hiddenFilters + key, favoriteFilters = it.favoriteFilters - key) }; managing = null }, detail = if (hidden) null else "Its channels stay in All channels", icon = KIcons.Hide)
+            KRow(if (pinned) tr("Unpin") else tr("Pin to the top"), { onSettings { it.copy(favoriteFilters = if (pinned) it.favoriteFilters - key else it.favoriteFilters + key, hiddenFilters = it.hiddenFilters - key) }; managing = null }, icon = KIcons.Pin)
+            KRow(if (hidden) tr("Show again") else tr("Hide"), { onSettings { it.copy(hiddenFilters = if (hidden) it.hiddenFilters - key else it.hiddenFilters + key, favoriteFilters = it.favoriteFilters - key) }; managing = null }, detail = if (hidden) null else tr("Its channels stay in All channels"), icon = KIcons.Hide)
         }
     }
 }
@@ -116,7 +118,7 @@ fun TvFilterPanel(model: LiveModel, settings: Settings, onSettings: ((Settings) 
             }
         },
     ) {
-        Text("Show", Modifier.padding(Space.l, 0.dp, Space.l, Space.s), style = Kliq.type.title)
+        Text(tr("Show"), Modifier.padding(Space.l, 0.dp, Space.l, Space.s), style = Kliq.type.title)
         FilterList(model, settings, onSettings, onClose, selectedFocus = focus)
     }
     LaunchedEffect(Unit) { awaitFrame(); runCatching { focus.requestFocus() } }

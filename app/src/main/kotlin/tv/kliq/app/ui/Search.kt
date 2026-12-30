@@ -1,5 +1,6 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,24 +60,24 @@ fun SearchScreen(app: AppModel, entry: FocusRequester) {
 
     FocusScope(entry, Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = if (tv) 32.dp else Space.s).padding(top = if (tv) 28.dp else Space.m).imePadding(), horizontalAlignment = if (tv) Alignment.Start else Alignment.CenterHorizontally) {
-            KTextField(query, { query = it }, "", Modifier.widthIn(max = 720.dp).padding(horizontal = Space.s).testTag("query"), hint = "Search channels and programmes", leading = KIcons.Search, imeAction = ImeAction.Search, onDone = ::remember)
+            KTextField(query, { query = it }, "", Modifier.widthIn(max = 720.dp).padding(horizontal = Space.s).testTag("query"), hint = tr("Search channels and programmes"), leading = KIcons.Search, imeAction = ImeAction.Search, onDone = ::remember)
             LazyColumn(Modifier.weight(1f).widthIn(max = 720.dp), rememberLazyListState(), PaddingValues(top = Space.s, bottom = Space.xxl), verticalArrangement = Arrangement.Top) {
                 val r = results; val q = query.trim()
                 if (q.isEmpty()) {
-                    if (recent.isNotEmpty()) { section("Recent searches"); items(recent, key = { "recent:$it" }) { s -> KRow(s, { query = s }, icon = KIcons.Clock, onLongClick = { app.launch { c.forgetSearch(s) } }) }; item(key = "clear") { KRow("Clear recent searches", { app.launch { c.clearSearches() } }, icon = KIcons.Delete, detail = if (tv) "Or hold OK on one to remove it" else "Or press and hold one to remove it") } }
-                    if (choices.categories.isNotEmpty()) { section("Browse"); items(choices.categories.sortedBy { it.category.ordinal }, key = { "cat:${it.category}" }) { KRow(categoryName(it.category), { app.browse(ChannelFilter.Standard(it.category)) }, value = "%,d".format(it.count)) } }
+                    if (recent.isNotEmpty()) { section(tr("Recent searches")); items(recent, key = { "recent:$it" }) { s -> KRow(s, { query = s }, icon = KIcons.Clock, onLongClick = { app.launch { c.forgetSearch(s) } }) }; item(key = "clear") { KRow(tr("Clear recent searches"), { app.launch { c.clearSearches() } }, icon = KIcons.Delete, detail = if (tv) tr("Or hold OK on one to remove it") else tr("Or press and hold one to remove it")) } }
+                    if (choices.categories.isNotEmpty()) { section(tr("Browse")); items(choices.categories.sortedBy { it.category.ordinal }, key = { "cat:${it.category}" }) { KRow(categoryName(it.category), { app.browse(ChannelFilter.Standard(it.category)) }, value = "%,d".format(it.count)) } }
                     return@LazyColumn
                 }
                 if (r == null) return@LazyColumn
                 val filters = (choices.categories.map { ChannelFilter.Standard(it.category) } + choices.countries.map { ChannelFilter.InCountry(it.country) } + choices.custom.map { ChannelFilter.Custom(it.id) } + choices.groups.map { ChannelFilter.Group(it.name) })
                     .filter { filterName(it, choices).contains(q, true) }.take(6)
                 val lists = playlists.filter { it.enabled && it.name.contains(q, true) }
-                if (r.isEmpty && filters.isEmpty() && lists.isEmpty()) note("Nothing matches \"$q\".")
-                if (r.channels.isNotEmpty()) { section("Channels"); items(r.channels, key = { "ch:${it.id}" }) { ch -> KRow(ch.name, { remember(); app.watch(ch.id, true) }, detail = ch.groupTitle, onLongClick = { actions = ch }) { ChannelLogo(ch.logo, ch.name, 32.dp) } } }
-                if (r.onNow.isNotEmpty()) { section("On now"); items(r.onNow, key = { "now:${it.channelId}:${it.programmeId}" }) { h -> KRow(h.title, { open(h) }, detail = "${h.channelName}, until ${clock(h.stop)}") } }
-                if (r.later.isNotEmpty()) { section("Coming up"); items(r.later, key = { "later:${it.channelId}:${it.programmeId}" }) { h -> KRow(h.title, { open(h) }, detail = "${h.channelName}, ${day(h.start).let { if (it == "Today") "today" else it }} at ${clock(h.start)}") } }
-                if (filters.isNotEmpty()) { section("Categories"); items(filters, key = { "f:${it.key}" }) { f -> KRow(filterName(f, choices), { app.browse(f) }, icon = KIcons.Folder) } }
-                if (lists.isNotEmpty()) { section("Playlists"); items(lists, key = { "p:${it.id}" }) { p -> KRow(p.name, { app.browse(ChannelFilter.Playlist(p.id)) }, icon = KIcons.Playlist) } }
+                if (r.isEmpty && filters.isEmpty() && lists.isEmpty()) note(tr("Nothing matches \"{0}\".", q))
+                if (r.channels.isNotEmpty()) { section(tr("Channels")); items(r.channels, key = { "ch:${it.id}" }) { ch -> KRow(ch.name, { remember(); app.watch(ch.id, true) }, detail = ch.groupTitle, onLongClick = { actions = ch }) { ChannelLogo(ch.logo, ch.name, 32.dp) } } }
+                if (r.onNow.isNotEmpty()) { section(tr("On now")); items(r.onNow, key = { "now:${it.channelId}:${it.programmeId}" }) { h -> KRow(h.title, { open(h) }, detail = tr("{0}, until {1}", h.channelName, clock(h.stop))) } }
+                if (r.later.isNotEmpty()) { section(tr("Coming up")); items(r.later, key = { "later:${it.channelId}:${it.programmeId}" }) { h -> KRow(h.title, { open(h) }, detail = tr("{0}, {1} at {2}", h.channelName, day(h.start).let { if (it == tr("Today")) tr("today") else it }, clock(h.start))) } }
+                if (filters.isNotEmpty()) { section(tr("Categories")); items(filters, key = { "f:${it.key}" }) { f -> KRow(filterName(f, choices), { app.browse(f) }, icon = KIcons.Folder) } }
+                if (lists.isNotEmpty()) { section(tr("Playlists")); items(lists, key = { "p:${it.id}" }) { p -> KRow(p.name, { app.browse(ChannelFilter.Playlist(p.id)) }, icon = KIcons.Playlist) } }
             }
         }
     }

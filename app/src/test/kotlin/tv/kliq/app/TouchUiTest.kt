@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -69,15 +70,21 @@ class PhoneUiTest {
         rig.seed(); rig.start(); rig.waitFor("On now"); rig.shot("side-home"); tap("Live TV"); tap("North Sport"); rig.until("playing") { rig.app.live.playing != null }; rig.waitFor("North News"); rig.shot("side-live"); tap("Guide"); rig.waitFor("The Cartographer", exact = false); rig.shot("side-guide"); tap("Settings"); rig.shot("side-settings")
     }
 
+    @Test fun `the language changes at once and fits`() {
+        rig.seed(); rig.start(); rig.waitFor("On now"); tap("Settings"); tapPart("Language"); rig.waitFor("Español"); tap("Español"); rig.waitFor("Ajustes"); rig.waitFor("Listas"); assertEquals("es", rig.app.settings.value?.language)
+        rig.settings { it.copy(language = "de") }; rig.waitFor("Einstellungen"); rig.shot("de-settings"); rule.runOnUiThread { rig.app.open(tv.kliq.app.ui.Tab.HOME) }; rig.waitFor("Läuft jetzt"); rig.shot("de-home"); rule.runOnUiThread { rig.app.open(tv.kliq.app.ui.Tab.LIVE) }; rig.waitFor("North News"); rig.shot("de-live"); rule.runOnUiThread { rig.app.push(Page.Premium) }; rig.waitFor("$2.99 pro Monat"); rig.shot("de-premium")
+        rig.settings { it.copy(language = null) }; rig.waitFor("What Premium adds")
+    }
+
     @Test fun `the legal pages open`() {
-        rig.seed(); rig.start(); tap("Settings"); tapPart("About")
+        rig.seed(); rig.start(); tap("Settings"); rig.waitFor("Playlists"); rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("About")); tapPart("About")
         listOf("Privacy policy" to "What stays on your device", "Terms of service" to "What KLIQ TV is", "Open-source licenses" to "Apache License 2.0").forEach { (row, heading) -> tap(row); rig.waitFor(heading); rig.shot("legal-" + row.substringBefore(' ').lowercase()); rig.back(); rig.waitFor("Privacy policy") }
     }
 
     @Test fun `a second playlist asks for premium on the free version`() { rig.seed(); rig.start(); rule.runOnUiThread { rig.app.push(Page.Playlists) }; tap("Add playlist"); rig.waitFor("What Premium adds"); assertEquals(Page.Premium, rig.app.pages.last()) }
 
     @Test fun `favorites can be reordered`() {
-        rig.seed(); runBlocking { rig.graph.channels.run { val ids = ids(ChannelFilter.All); (0..2).forEach { setFavorite(ids[it], true) } } }; rig.start(); tap("Favorites"); tap("Change order"); rig.shot("order"); tap("Move North News up")
+        rig.seed(); runBlocking { rig.graph.channels.run { val ids = ids(ChannelFilter.All); (0..2).forEach { setFavorite(ids[it], true) } } }; rig.start(); rule.runOnUiThread { rig.app.open(tv.kliq.app.ui.Tab.FAVORITES) }; tap("Change order"); rig.shot("order"); tap("Move North News up")
         rig.until("saved") { runBlocking { rig.graph.channels.rows(rig.graph.channels.ids(ChannelFilter.Favorites).asList()).map { it.name } } == listOf("North News", "North One", "North Sport") }
     }
 }

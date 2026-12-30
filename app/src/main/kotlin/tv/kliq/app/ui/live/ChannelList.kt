@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.live
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -130,7 +131,7 @@ fun TvChannelList(model: LiveModel, logos: LogoSize, focus: FocusRequester, modi
     val current = model.row(model.cursor)
     LazyColumn(
         modifier.testTag("channel-list").focusRequester(focus).onFocusChanged { focused = it.isFocused }.onKeyEvent(keys::handle).focusable()
-            .semantics { contentDescription = "Channels"; if (current != null) stateDescription = spoken(current, model.now) },
+            .semantics { contentDescription = tr("Channels"); if (current != null) stateDescription = spoken(current, model.now) },
         state, userScrollEnabled = false,
     ) {
         items(model.ids.size, contentType = { 0 }) { index ->
@@ -148,7 +149,7 @@ fun TvChannelList(model: LiveModel, logos: LogoSize, focus: FocusRequester, modi
 /** The list itself holds focus, so its rows stay out of focus search. */
 private fun Modifier.unfocusable() = focusProperties { canFocus = false }
 
-private fun spoken(row: LiveRow, now: Long) = row.channel.name + (row.nowNext(now).now?.let { ", now ${it.title}" } ?: "")
+private fun spoken(row: LiveRow, now: Long) = row.channel.name + (row.nowNext(now).now?.let { tr(", now {0}", it.title) } ?: "")
 
 @Composable
 private fun RowPlaceholder(focused: Boolean) {
@@ -166,9 +167,9 @@ fun ChannelRowContent(channel: ChannelRow, guide: NowNext, now: Long, playing: B
         Spacer(Modifier.width(Space.m))
         Column(Modifier.weight(1f), Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (playing) { Icon(KIcons.Play, "Playing", Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)) }
+                if (playing) { Icon(KIcons.Play, tr("Playing"), Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)) }
                 Text(channel.name, Modifier.weight(1f, fill = false), style = Kliq.type.item, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (channel.favorite) { Spacer(Modifier.width(6.dp)); Icon(KIcons.StarFilled, "Favorite", Modifier.size(14.dp), tint = mutedColor) }
+                if (channel.favorite) { Spacer(Modifier.width(6.dp)); Icon(KIcons.StarFilled, tr("Favorite"), Modifier.size(14.dp), tint = mutedColor) }
             }
             guide.now?.let {
                 Text(it.title, style = Kliq.type.small, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)

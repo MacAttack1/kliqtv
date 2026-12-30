@@ -1,5 +1,6 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -46,7 +49,7 @@ import tv.kliq.app.ui.live.VideoSlot
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 
-fun tabName(t: Tab) = when (t) { Tab.HOME -> "Home"; Tab.LIVE -> "Live TV"; Tab.FAVORITES -> "Favorites"; Tab.SEARCH -> "Search"; Tab.SETTINGS -> "Settings" }
+fun tabName(t: Tab) = when (t) { Tab.HOME -> tr("Home"); Tab.LIVE -> tr("Live TV"); Tab.FAVORITES -> tr("Favorites"); Tab.SEARCH -> tr("Search"); Tab.SETTINGS -> tr("Settings") }
 private fun tabIcon(t: Tab): ImageVector = when (t) { Tab.HOME -> KIcons.Home; Tab.LIVE -> KIcons.Live; Tab.FAVORITES -> KIcons.Star; Tab.SEARCH -> KIcons.Search; Tab.SETTINGS -> KIcons.Settings }
 
 val RailWidth = 64.dp
@@ -88,18 +91,18 @@ fun TabletRail(selected: Tab, onSelect: (Tab) -> Unit) {
 
 @Composable
 private fun TouchTab(t: Tab, selected: Boolean, modifier: Modifier, onClick: () -> Unit) = KSurface(onClick, modifier, tick = false, role = Role.Tab, color = Kliq.colors.surface, contentColor = if (selected) Kliq.colors.accentText else Kliq.colors.muted, selected = selected) {
-    Column(Modifier.align(Alignment.Center), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) { Icon(tabIcon(t), null, Modifier.size(24.dp)); Text(tabName(t), style = Kliq.type.small, maxLines = 1) }
+    Column(Modifier.align(Alignment.Center), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) { Icon(tabIcon(t), null, Modifier.size(24.dp)); Text(tabName(t), style = Kliq.type.small, maxLines = 1, autoSize = TextAutoSize.StepBased(9.sp, 12.sp, 0.5.sp)) }
 }
 
 /** Keeps the channel in view while using the rest of the app on a touch screen. */
 @Composable
 fun MiniPlayer(app: AppModel) {
     val channel = app.live.playing ?: return; val state by app.graph.player.state.collectAsState(); val paused = state.phase == PlayPhase.PAUSED
-    KSurface({ app.open(Tab.LIVE) }, Modifier.fillMaxWidth().semantics { contentDescription = "Now playing ${channel.name}. Open Live TV" }, tick = false, color = Kliq.colors.raised, shape = androidx.compose.ui.graphics.RectangleShape) {
+    KSurface({ app.open(Tab.LIVE) }, Modifier.fillMaxWidth().semantics { contentDescription = tr("Now playing {0}. Open Live TV", channel.name) }, tick = false, color = Kliq.colors.raised, shape = androidx.compose.ui.graphics.RectangleShape) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
             Box(Modifier.height(60.dp).aspectRatio(16f / 9f).background(Color.Black)) { VideoSlot(Modifier.fillMaxWidth().height(60.dp)) }
             Column(Modifier.weight(1f)) { Text(app.live.playingGuide.now?.title ?: channel.name, style = Kliq.type.item, maxLines = 1, overflow = TextOverflow.Ellipsis); if (app.live.playingGuide.now != null) Text(channel.name, style = Kliq.type.small, color = Kliq.colors.muted, maxLines = 1) }
-            KIconButton(if (paused) KIcons.Play else KIcons.Pause, if (paused) "Play" else "Pause", app.graph.player::togglePlay); KIconButton(KIcons.Close, "Stop", app.live::stop)
+            KIconButton(if (paused) KIcons.Play else KIcons.Pause, if (paused) tr("Play") else tr("Pause"), app.graph.player::togglePlay); KIconButton(KIcons.Close, tr("Stop"), app.live::stop)
         }
     }
 }

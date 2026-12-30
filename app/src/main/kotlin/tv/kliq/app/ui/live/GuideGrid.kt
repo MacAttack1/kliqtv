@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.live
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -124,7 +125,7 @@ fun GuideGrid(
         Column(
             Modifier.fillMaxSize().then(
                 if (tv && focus != null) Modifier.focusRequester(focus).onFocusChanged { focused = it.isFocused }.onKeyEvent(keys::handle).focusable()
-                    .semantics { contentDescription = "Guide"; model.row(model.cursor)?.let { stateDescription = it.channel.name + (selected?.programme?.let { p -> ", ${p.title}" } ?: ", no listing") } }
+                    .semantics { contentDescription = tr("Guide"); model.row(model.cursor)?.let { stateDescription = it.channel.name + (selected?.programme?.let { p -> ", ${p.title}" } ?: tr(", no listing")) } }
                 else Modifier.scrollable(drag, Orientation.Horizontal),
             ).testTag("guide"),
         ) {
@@ -184,11 +185,11 @@ private fun Cells(model: LiveModel, row: LiveRow, pxPerMs: Float, span: Long, cu
                     Alignment.CenterStart,
                 ) {
                     val p = cell.programme
-                    if (p == null) Text("No listing", style = Kliq.type.small, color = if (lit) c.onFocusMuted else c.muted, maxLines = 1, softWrap = false)
+                    if (p == null) Text(tr("No listing"), style = Kliq.type.small, color = if (lit) c.onFocusMuted else c.muted, maxLines = 1, softWrap = false)
                     else Column(Modifier.unlessSliver()) {
                         Text(p.title, style = Kliq.type.label, color = if (lit) c.onFocus else c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val clock = rememberClockFormat()
-                        Text("${clock(p.start)} to ${clock(p.stop)}", style = Kliq.type.time, color = if (lit) c.onFocusMuted else c.muted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        Text(tr("{0} to {1}", clock(p.start), clock(p.stop)), style = Kliq.type.time, color = if (lit) c.onFocusMuted else c.muted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

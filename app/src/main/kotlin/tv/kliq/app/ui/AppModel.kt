@@ -9,8 +9,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import tv.kliq.app.ui.util.Strings
 import tv.kliq.app.AppGraph
 import tv.kliq.app.KliqApplication
 import tv.kliq.app.data.Settings
@@ -50,7 +54,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     val updater: AppUpdater? = createUpdater(application, graph.http)
 
     /** Null only during the first moments of a cold start, while the splash screen is still up. */
-    val settings: StateFlow<Settings?> = graph.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val settings: StateFlow<Settings?> = graph.settings.settings.onEach { withContext(Dispatchers.IO) { Strings.use(graph.context, it.language) } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     var tab by mutableStateOf(Tab.HOME); private set
     val pages = mutableStateListOf<Page>()

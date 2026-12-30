@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.live
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -81,14 +82,14 @@ import tv.kliq.core.playback.Failure
 enum class PlayerPanel { AUDIO, SUBTITLES, ASPECT, INFO }
 
 fun failureText(f: Failure?): String = when (f) {
-    Failure.NETWORK -> "The connection to this channel was lost."
-    Failure.TIMEOUT -> "This channel is taking too long to start."
-    Failure.SERVER_BUSY -> "The provider's server is busy, or your account is already in use on another device."
-    Failure.UNAUTHORIZED -> "The provider did not accept this account for this channel."
-    Failure.NOT_FOUND -> "This channel is not available from the provider right now."
-    Failure.DECODER -> "This device could not decode this channel's video."
-    Failure.UNSUPPORTED -> "This channel uses a format that KLIQ TV cannot play."
-    else -> "This channel could not be played."
+    Failure.NETWORK -> tr("The connection to this channel was lost.")
+    Failure.TIMEOUT -> tr("This channel is taking too long to start.")
+    Failure.SERVER_BUSY -> tr("The provider's server is busy, or your account is already in use on another device.")
+    Failure.UNAUTHORIZED -> tr("The provider did not accept this account for this channel.")
+    Failure.NOT_FOUND -> tr("This channel is not available from the provider right now.")
+    Failure.DECODER -> tr("This device could not decode this channel's video.")
+    Failure.UNSUPPORTED -> tr("This channel uses a format that KLIQ TV cannot play.")
+    else -> tr("This channel could not be played.")
 }
 
 /** Loading, reconnecting and failure messages. Sits on the picture in both the small and full views. */
@@ -104,11 +105,11 @@ fun PlaybackStatus(model: LiveModel, engine: PlaybackEngine, compact: Boolean, m
             ) {
                 Text(problem ?: failureText(state.failure), Modifier.widthIn(max = 420.dp), style = if (compact) Kliq.type.small else Kliq.type.heading, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 if (!compact || Kliq.form.isTouch) // On TV the player itself holds focus, and OK means this button.
-                    KButton("Try again", { retry(model, engine) }, icon = KIcons.Refresh, forceFocused = Kliq.form.isTv)
+                    KButton(tr("Try again"), { retry(model, engine) }, icon = KIcons.Refresh, forceFocused = Kliq.form.isTv)
             }
             state.phase == PlayPhase.LOADING || state.phase == PlayPhase.RECOVERING -> Column(if (compact) Modifier else Modifier.clip(Shapes.large).background(Color(0x99101216)).padding(Space.l), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 CircularProgressIndicator(Modifier.size(if (compact) 24.dp else 40.dp), Kliq.colors.accent, strokeWidth = 3.dp)
-                if (state.phase == PlayPhase.RECOVERING && !compact) Text("Reconnecting", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Kliq.type.label, color = Color.White)
+                if (state.phase == PlayPhase.RECOVERING && !compact) Text(tr("Reconnecting"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Kliq.type.label, color = Color.White)
             }
             state.phase == PlayPhase.PLAYING && !state.hasVideo && !compact -> model.playing?.let { ChannelLogo(it.logo, it.name, 96.dp) }
         }
@@ -162,12 +163,12 @@ fun FullscreenPlayer(model: LiveModel, engine: PlaybackEngine, settings: Setting
                 }
             }
 
-            if (!tv) AnimatedVisibility(controls, Modifier.align(Alignment.TopStart), fadeIn(), fadeOut()) { Box(Modifier.safeDrawingPadding().padding(Space.s)) { KIconButton(KIcons.Back, "Leave full screen", onExit) } }
+            if (!tv) AnimatedVisibility(controls, Modifier.align(Alignment.TopStart), fadeIn(), fadeOut()) { Box(Modifier.safeDrawingPadding().padding(Space.s)) { KIconButton(KIcons.Back, tr("Leave full screen"), onExit) } }
             if (!tv) AnimatedVisibility(controls && state.phase in setOf(PlayPhase.PLAYING, PlayPhase.PAUSED), Modifier.align(Alignment.Center), fadeIn(), fadeOut()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.xl), verticalAlignment = Alignment.CenterVertically) {
-                    KIconButton(KIcons.Previous, "Previous channel", { model.zap(-1) }, size = 56.dp)
-                    KIconButton(if (state.phase == PlayPhase.PAUSED) KIcons.Play else KIcons.Pause, if (state.phase == PlayPhase.PAUSED) "Play" else "Pause", engine::togglePlay, Modifier.clip(Shapes.large).background(Color(0x66101216)), size = 72.dp)
-                    KIconButton(KIcons.Next, "Next channel", { model.zap(1) }, size = 56.dp)
+                    KIconButton(KIcons.Previous, tr("Previous channel"), { model.zap(-1) }, size = 56.dp)
+                    KIconButton(if (state.phase == PlayPhase.PAUSED) KIcons.Play else KIcons.Pause, if (state.phase == PlayPhase.PAUSED) tr("Play") else tr("Pause"), engine::togglePlay, Modifier.clip(Shapes.large).background(Color(0x66101216)), size = 72.dp)
+                    KIconButton(KIcons.Next, tr("Next channel"), { model.zap(1) }, size = 56.dp)
                 }
             }
 
@@ -197,8 +198,8 @@ private fun NowBanner(model: LiveModel, channel: ChannelRow) {
                 g.now?.let {
                     ProgressLine(progress(it.start, it.stop, model.now), Modifier.fillMaxWidth().padding(vertical = 4.dp), 4.dp)
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                        Text("${clock(it.start)} to ${clock(it.stop)}, ${minutesLeft(it.stop, model.now)}", style = Kliq.type.time, color = c.muted, maxLines = 1)
-                        g.next?.let { n -> Text("Next at ${clock(n.start)}: ${n.title}", Modifier.weight(1f, false).padding(start = Space.l), style = Kliq.type.time, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        Text(tr("{0} to {1}, {2}", clock(it.start), clock(it.stop), minutesLeft(it.stop, model.now)), style = Kliq.type.time, color = c.muted, maxLines = 1)
+                        g.next?.let { n -> Text(tr("Next at {0}: {1}", clock(n.start), n.title), Modifier.weight(1f, false).padding(start = Space.l), style = Kliq.type.time, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
             }
@@ -211,42 +212,42 @@ private fun Controls(model: LiveModel, engine: PlaybackEngine, settings: Setting
     val state by engine.state.collectAsState(); val channel = model.playing ?: return; val tv = Kliq.form.isTv
     Row(Modifier.fillMaxWidth().focusGroup(), Arrangement.spacedBy(if (tv) Space.s else 2.dp), Alignment.CenterVertically) {
         if (tv) {
-            KIconButton(if (state.phase == PlayPhase.PAUSED) KIcons.Play else KIcons.Pause, if (state.phase == PlayPhase.PAUSED) "Play" else "Pause", engine::togglePlay, Modifier.focusRequester(first))
-            KIconButton(KIcons.Previous, "Previous channel", { model.zap(-1) }); KIconButton(KIcons.Next, "Next channel", { model.zap(1) })
+            KIconButton(if (state.phase == PlayPhase.PAUSED) KIcons.Play else KIcons.Pause, if (state.phase == PlayPhase.PAUSED) tr("Play") else tr("Pause"), engine::togglePlay, Modifier.focusRequester(first))
+            KIconButton(KIcons.Previous, tr("Previous channel"), { model.zap(-1) }); KIconButton(KIcons.Next, tr("Next channel"), { model.zap(1) })
         }
-        KIconButton(KIcons.List, "Channel list", onList)
-        KIconButton(if (channel.favorite) KIcons.StarFilled else KIcons.Star, if (channel.favorite) "Remove from favorites" else "Add to favorites", { model.toggleFavorite(channel.id, !channel.favorite) }, tint = if (channel.favorite) Kliq.colors.accent else Color.Unspecified)
+        KIconButton(KIcons.List, tr("Channel list"), onList)
+        KIconButton(if (channel.favorite) KIcons.StarFilled else KIcons.Star, if (channel.favorite) tr("Remove from favorites") else tr("Add to favorites"), { model.toggleFavorite(channel.id, !channel.favorite) }, tint = if (channel.favorite) Kliq.colors.accent else Color.Unspecified)
         Spacer(Modifier.weight(1f))
-        if (state.audio.size > 1) KIconButton(KIcons.Audio, "Audio track", { onPanel(PlayerPanel.AUDIO) })
-        if (state.subtitles.isNotEmpty()) KIconButton(KIcons.Captions, "Subtitles", { onPanel(PlayerPanel.SUBTITLES) }, selected = state.subtitlesOn)
-        KIconButton(KIcons.Aspect, "Picture size", { onPanel(PlayerPanel.ASPECT) })
-        KIconButton(KIcons.Info, "Playback information", { onPanel(PlayerPanel.INFO) })
-        if (onPip != null) KIconButton(KIcons.Pip, "Picture in picture", onPip)
-        KIconButton(KIcons.Collapse, "Leave full screen", onExit)
+        if (state.audio.size > 1) KIconButton(KIcons.Audio, tr("Audio track"), { onPanel(PlayerPanel.AUDIO) })
+        if (state.subtitles.isNotEmpty()) KIconButton(KIcons.Captions, tr("Subtitles"), { onPanel(PlayerPanel.SUBTITLES) }, selected = state.subtitlesOn)
+        KIconButton(KIcons.Aspect, tr("Picture size"), { onPanel(PlayerPanel.ASPECT) })
+        KIconButton(KIcons.Info, tr("Playback information"), { onPanel(PlayerPanel.INFO) })
+        if (onPip != null) KIconButton(KIcons.Pip, tr("Picture in picture"), onPip)
+        KIconButton(KIcons.Collapse, tr("Leave full screen"), onExit)
     }
 }
 
 @Composable
 private fun PlayerPanelSheet(panel: PlayerPanel, engine: PlaybackEngine, settings: Settings, onSettings: ((Settings) -> Settings) -> Unit, onClose: () -> Unit) {
     val state by engine.state.collectAsState()
-    KSheet(onClose, when (panel) { PlayerPanel.AUDIO -> "Audio"; PlayerPanel.SUBTITLES -> "Subtitles"; PlayerPanel.ASPECT -> "Picture size"; PlayerPanel.INFO -> "Playback information" }) {
+    KSheet(onClose, when (panel) { PlayerPanel.AUDIO -> tr("Audio"); PlayerPanel.SUBTITLES -> tr("Subtitles"); PlayerPanel.ASPECT -> tr("Picture size"); PlayerPanel.INFO -> tr("Playback information") }) {
         when (panel) {
             PlayerPanel.AUDIO -> state.audio.forEach { t -> KRow(t.label, { engine.selectAudio(t.id); onClose() }, selected = t.selected) }
-            PlayerPanel.SUBTITLES -> { KRow("Off", { engine.selectSubtitle(null); onClose() }, selected = !state.subtitlesOn); state.subtitles.forEach { t -> KRow(t.label, { engine.selectSubtitle(t.id); onClose() }, selected = t.selected && state.subtitlesOn) } }
+            PlayerPanel.SUBTITLES -> { KRow(tr("Off"), { engine.selectSubtitle(null); onClose() }, selected = !state.subtitlesOn); state.subtitles.forEach { t -> KRow(t.label, { engine.selectSubtitle(t.id); onClose() }, selected = t.selected && state.subtitlesOn) } }
             PlayerPanel.ASPECT -> AspectMode.entries.forEach { m -> KRow(aspectName(m), { onSettings { it.copy(aspect = m) }; onClose() }, detail = aspectDetail(m), selected = settings.aspect == m) }
             PlayerPanel.INFO -> {
                 var info by remember { mutableStateOf(engine.info()) }
                 LaunchedEffect(Unit) { while (true) { info = engine.info(); delay(1000) } }
                 val i = info
-                KRow("Video", {}, value = i?.video ?: "None"); KRow("Audio", {}, value = i?.audio ?: "None"); KRow("Stream type", {}, value = i?.format ?: "Unknown"); KRow("Decoder", {}, value = i?.decoder ?: "Unknown")
-                KRow("Buffered", {}, value = "%.1f seconds".format((i?.bufferedMs ?: 0) / 1000f)); KRow("Dropped frames", {}, value = (i?.droppedFrames ?: 0).toString())
+                KRow(tr("Video"), {}, value = i?.video ?: tr("None")); KRow(tr("Audio"), {}, value = i?.audio ?: tr("None")); KRow(tr("Stream type"), {}, value = i?.format ?: tr("Unknown")); KRow(tr("Decoder"), {}, value = i?.decoder?.let { tr(it) } ?: tr("Unknown"))
+                KRow(tr("Buffered"), {}, value = tr("{0} seconds", "%.1f".format(tv.kliq.app.ui.util.Strings.locale, (i?.bufferedMs ?: 0) / 1000f))); KRow(tr("Dropped frames"), {}, value = (i?.droppedFrames ?: 0).toString())
             }
         }
     }
 }
 
-fun aspectName(m: AspectMode) = when (m) { AspectMode.FIT -> "Fit"; AspectMode.FILL -> "Stretch"; AspectMode.ZOOM -> "Zoom" }
-fun aspectDetail(m: AspectMode) = when (m) { AspectMode.FIT -> "Shows the whole picture"; AspectMode.FILL -> "Fills the screen and may distort the picture"; AspectMode.ZOOM -> "Fills the screen and trims the edges" }
+fun aspectName(m: AspectMode) = when (m) { AspectMode.FIT -> tr("Fit"); AspectMode.FILL -> tr("Stretch"); AspectMode.ZOOM -> tr("Zoom") }
+fun aspectDetail(m: AspectMode) = when (m) { AspectMode.FIT -> tr("Shows the whole picture"); AspectMode.FILL -> tr("Fills the screen and may distort the picture"); AspectMode.ZOOM -> tr("Fills the screen and trims the edges") }
 
 private const val CONTROLS_TIME = 5_000L
 private const val BANNER_TIME = 4_000L

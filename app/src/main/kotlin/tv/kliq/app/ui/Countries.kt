@@ -1,5 +1,9 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
+import tv.kliq.app.ui.util.Strings
+import java.text.Collator
+import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -39,30 +43,39 @@ const val COUNTRY_NOTE = "Countries decide which TV guides KLIQ TV looks for. Th
 
 /** Searchable, multiple-choice country list, shared by setup and settings. */
 fun LazyListScope.countryPicker(query: String, onQuery: (String) -> Unit, selected: Set<String>, onChange: (Set<String>) -> Unit) {
-    item(key = "search") { KTextField(query, onQuery, "", Modifier.padding(horizontal = Space.s), hint = "Search countries", leading = KIcons.Search, imeAction = ImeAction.Done) }
-    val found = Countries.search(query)
+    item(key = "search") { KTextField(query, onQuery, "", Modifier.padding(horizontal = Space.s), hint = tr("Search countries"), leading = KIcons.Search, imeAction = ImeAction.Done) }
+    val found = findCountries(query)
     item(key = "bulk") {
         Row(Modifier.padding(Space.s, Space.m), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
             val codes = found.map { it.code }.toSet()
-            KButton("Select all", { onChange(selected + codes) }, enabled = !selected.containsAll(codes)); KButton("Clear", { onChange(if (query.isBlank()) emptySet() else selected - codes) }, enabled = selected.any(codes::contains))
+            KButton(tr("Select all"), { onChange(selected + codes) }, enabled = !selected.containsAll(codes)); KButton(tr("Clear"), { onChange(if (query.isBlank()) emptySet() else selected - codes) }, enabled = selected.any(codes::contains))
         }
     }
-    if (found.isEmpty()) { note("No country matches \"$query\"."); return }
+    if (found.isEmpty()) { note(tr("No country matches \"{0}\".", query)); return }
     if (query.isBlank()) {
         items(Countries.popular.mapNotNull { Countries[it] }, key = { "popular:${it.code}" }) { CountryRow(it, it.code in selected) { on -> onChange(if (on) selected + it.code else selected - it.code) } }
-        section("All countries")
+        section(tr("All countries"))
     }
     items(found, key = { it.code }) { CountryRow(it, it.code in selected) { on -> onChange(if (on) selected + it.code else selected - it.code) } }
 }
 
+/** English names come from the public country list. Other languages use the names Android ships with. */
+fun Country.shown(): String = if (Strings.language == "en") name else Locale.forLanguageTag("und-$code").getDisplayCountry(Strings.locale).ifEmpty { name }
+
+private fun findCountries(query: String): List<Country> {
+    val found = Countries.search(query); if (Strings.language == "en") return found
+    val byName = if (query.isBlank()) emptyList() else Countries.search("").filter { it.shown().contains(query.trim(), ignoreCase = true) }
+    return (found + byName).distinct().sortedWith(compareBy(Collator.getInstance(Strings.locale)) { it.shown() })
+}
+
 @Composable
 private fun CountryRow(country: Country, checked: Boolean, onChange: (Boolean) -> Unit) =
-    KRow("${country.flag}   ${country.name}", { onChange(!checked) }, Modifier.semantics { role = Role.Checkbox; stateDescription = if (checked) "Selected" else "Not selected" }) { KCheckMark(checked) }
+    KRow("${country.flag}   ${country.shown()}", { onChange(!checked) }, Modifier.semantics { role = Role.Checkbox; stateDescription = if (checked) tr("Selected") else tr("Not selected") }) { KCheckMark(checked) }
 
 fun countrySummary(codes: Set<String>): String = when {
-    codes.isEmpty() -> "None chosen"
-    codes.size <= 2 -> codes.mapNotNull { Countries[it]?.name }.sorted().joinToString(" and ")
-    else -> "${codes.size} countries"
+    codes.isEmpty() -> tr("None chosen")
+    codes.size <= 2 -> codes.mapNotNull { Countries[it]?.shown() }.sorted().let { if (it.size == 2) tr("{0} and {1}", it[0], it[1]) else it.joinToString() }
+    else -> tr("{0} countries", codes.size)
 }
 
 @Composable
@@ -75,5 +88,5 @@ fun CountriesPage(app: AppModel, settings: Settings) {
         app.pop()
     }
     androidx.activity.compose.BackHandler(onBack = ::leave)
-    PageScaffold("Countries", ::leave, detail = COUNTRY_NOTE, aside = { Text(countrySummary(chosen.toSet()), Modifier.padding(bottom = 8.dp), style = Kliq.type.item) }) { countryPicker(query, { query = it }, chosen.toSet()) { chosen = it.toList() } }
+    PageScaffold(tr("Countries"), ::leave, detail = tr(COUNTRY_NOTE), aside = { Text(countrySummary(chosen.toSet()), Modifier.padding(bottom = 8.dp), style = Kliq.type.item) }) { countryPicker(query, { query = it }, chosen.toSet()) { chosen = it.toList() } }
 }

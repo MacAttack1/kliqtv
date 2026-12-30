@@ -1,5 +1,6 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,13 +56,13 @@ fun FavoritesScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
     val tv = Kliq.form.isTv; val pinned = settings.favoriteFilters.map(ChannelFilter::parse)
     FocusScope(entry, Modifier.fillMaxSize()) {
         if (items.isEmpty() && pinned.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) {
-            Notice("No favorites yet", if (tv) "Hold OK on any channel, then choose Add to favorites." else "Press and hold any channel, then choose Add to favorites.", icon = KIcons.Star) { KButton("Browse channels", { app.browse(ChannelFilter.All) }, primary = true) }
+            Notice(tr("No favorites yet"), if (tv) tr("Hold OK on any channel, then choose Add to favorites.") else tr("Press and hold any channel, then choose Add to favorites."), icon = KIcons.Star) { KButton(tr("Browse channels"), { app.browse(ChannelFilter.All) }, primary = true) }
         } else LazyVerticalGrid(GridCells.Adaptive(if (tv) 176.dp else 150.dp), Modifier.fillMaxSize(), rememberLazyGridState(), PaddingValues(start = if (tv) 40.dp else Space.l, end = if (tv) 32.dp else Space.l, top = if (tv) 32.dp else Space.m, bottom = Space.xxl), verticalArrangement = Arrangement.spacedBy(Space.m), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             item(key = "head", span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(bottom = Space.s), Arrangement.spacedBy(Space.m)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text("Favorites", Modifier.semantics { heading() }, style = Kliq.type.title)
-                        if (items.size > 1) KButton("Change order", { app.push(Page.FavoriteOrder) }, icon = KIcons.Edit)
+                        Text(tr("Favorites"), Modifier.semantics { heading() }, style = Kliq.type.title)
+                        if (items.size > 1) KButton(tr("Change order"), { app.push(Page.FavoriteOrder) }, icon = KIcons.Edit)
                     }
                     if (pinned.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) { pinned.take(6).forEach { f -> KChip(filterName(f, app.live.choices), false, { app.browse(f) }, icon = KIcons.Pin) } }
                 }
@@ -82,18 +83,18 @@ fun OrderPage(app: AppModel, title: String, filter: ChannelFilter, save: suspend
         if (from < 0 || from == target) return
         list.add(target, list.removeAt(from)); rows = list; app.launch { save(list.map { it.id }) }
     }
-    PageScaffold(title, app::pop, detail = "Choose a channel, then move it.") {
+    PageScaffold(title, app::pop, detail = tr("Choose a channel, then move it.")) {
         val list = rows ?: return@PageScaffold
         itemsIndexed(list, key = { _, c -> c.id }) { i, c ->
             if (Kliq.form.isTv) KRow("${i + 1}   ${c.name}", { moving = c.id })
-            else KRow("${i + 1}   ${c.name}", { moving = c.id }) { KIconButton(KIcons.Up, "Move ${c.name} up", { move(c.id) { f, _ -> f - 1 } }); KIconButton(KIcons.Down, "Move ${c.name} down", { move(c.id) { f, _ -> f + 1 } }) }
+            else KRow("${i + 1}   ${c.name}", { moving = c.id }) { KIconButton(KIcons.Up, tr("Move {0} up", c.name), { move(c.id) { f, _ -> f - 1 } }); KIconButton(KIcons.Down, tr("Move {0} down", c.name), { move(c.id) { f, _ -> f + 1 } }) }
         }
     }
     moving?.let { id ->
         val list = rows.orEmpty(); val at = list.indexOfFirst { it.id == id }
-        KSheet({ moving = null }, "${list.getOrNull(at)?.name}, number ${at + 1}") {
-            KRow("Move up", { move(id) { f, _ -> f - 1 } }, icon = KIcons.Up, enabled = at > 0); KRow("Move down", { move(id) { f, _ -> f + 1 } }, icon = KIcons.Down, enabled = at < list.lastIndex)
-            KRow("Move to the top", { move(id) { _, _ -> 0 } }); KRow("Move to the end", { move(id) { _, last -> last } }); KRow("Done", { moving = null }, icon = KIcons.Check)
+        KSheet({ moving = null }, tr("{0}, number {1}", list.getOrNull(at)?.name, at + 1)) {
+            KRow(tr("Move up"), { move(id) { f, _ -> f - 1 } }, icon = KIcons.Up, enabled = at > 0); KRow(tr("Move down"), { move(id) { f, _ -> f + 1 } }, icon = KIcons.Down, enabled = at < list.lastIndex)
+            KRow(tr("Move to the top"), { move(id) { _, _ -> 0 } }); KRow(tr("Move to the end"), { move(id) { _, last -> last } }); KRow(tr("Done"), { moving = null }, icon = KIcons.Check)
         }
     }
 }

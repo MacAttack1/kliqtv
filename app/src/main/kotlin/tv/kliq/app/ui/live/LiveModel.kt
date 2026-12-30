@@ -26,6 +26,7 @@ import tv.kliq.app.data.db.CustomGroupEntity
 import tv.kliq.app.data.db.GroupCount
 import tv.kliq.app.data.db.ProgrammeRow
 import tv.kliq.app.data.net.FriendlyException
+import tv.kliq.app.ui.util.tr
 import tv.kliq.core.guide.GuideAxis
 import tv.kliq.core.guide.GuideCell
 import tv.kliq.core.guide.GuideRow
@@ -199,7 +200,7 @@ class LiveModel(private val graph: AppGraph, private val scope: CoroutineScope, 
                 graph.player.play(stream, prefs.audioLanguage, prefs.subtitleLanguage)
                 graph.channels.recordWatch(id, 0)
                 graph.settings.update { it.copy(lastChannel = id) }
-            } catch (e: FriendlyException) { problem = e.problem.message }
+            } catch (e: FriendlyException) { problem = tr(e.problem.message) }
         }
     }
 

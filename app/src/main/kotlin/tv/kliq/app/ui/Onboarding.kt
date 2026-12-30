@@ -1,5 +1,6 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,16 +61,16 @@ fun Onboarding(app: AppModel) {
 
     when (step) {
         Step.WELCOME -> Welcome { step = Step.COUNTRIES }
-        Step.COUNTRIES -> PageScaffold("Which countries do you watch?", ::back, detail = COUNTRY_NOTE, actions = { StepButtons(if (countries.isEmpty()) "Continue without" else "Continue with ${countries.size}", { saveCountries(); step = Step.PLAYLIST }) }) {
+        Step.COUNTRIES -> PageScaffold(tr("Which countries do you watch?"), ::back, detail = tr(COUNTRY_NOTE), actions = { StepButtons(if (countries.isEmpty()) tr("Continue without") else tr("Continue with {0}", countries.size), { saveCountries(); step = Step.PLAYLIST }) }) {
             countryPicker(query, { query = it }, countries.toSet()) { countries = it.toList() }
         }
         Step.PLAYLIST -> {
             val limit = app.graph.entitlements.limits.playlists
-            if (adding || saving || playlists.isEmpty()) PageScaffold("Add your playlist", ::back, startInList = true, detail = "KLIQ TV plays channels from your own TV provider. Use the details they gave you. They are encrypted on this device and only sent to that provider.", actions = if (playlists.isEmpty()) ({ StepButtons(null, {}, "Skip for now") { step = Step.GUIDE } }) else null) {
+            if (adding || saving || playlists.isEmpty()) PageScaffold(tr("Add your playlist"), ::back, startInList = true, detail = tr("KLIQ TV plays channels from your own TV provider. Use the details they gave you. They are encrypted on this device and only sent to that provider."), actions = if (playlists.isEmpty()) ({ StepButtons(null, {}, tr("Skip for now")) { step = Step.GUIDE } }) else null) {
                 item(key = "form") { PlaylistForm(app, null, { saving = it }) { adding = false } }
-            } else PageScaffold("Your playlist is ready", ::back, actions = { StepButtons("Continue", { step = Step.GUIDE }) }) {
+            } else PageScaffold(tr("Your playlist is ready"), ::back, actions = { StepButtons(tr("Continue"), { step = Step.GUIDE }) }) {
                 items(playlists, key = { it.id }) { p -> KRow(p.name, {}, detail = playlistStatus(p), icon = KIcons.Check) }
-                if (playlists.size < limit) item(key = "more") { KRow("Add another playlist", { adding = true }, icon = KIcons.Add) }
+                if (playlists.size < limit) item(key = "more") { KRow(tr("Add another playlist"), { adding = true }, icon = KIcons.Add) }
             }
         }
         Step.GUIDE -> GuideStep(app, countries.toSet(), ::back) { step = Step.DONE }
@@ -87,14 +88,14 @@ private fun StepButtons(primary: String?, onPrimary: () -> Unit, skip: String? =
 private fun Welcome(onStart: () -> Unit) = FocusScope(modifier = Modifier.fillMaxSize()) {
     val tv = Kliq.form.isTv
     if (tv) Row(Modifier.fillMaxSize().padding(horizontal = 72.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Column(Modifier.widthIn(max = 440.dp), Arrangement.spacedBy(Space.l)) { Wordmark(height = 44.dp); WelcomeText(); KButton("Get started", onStart, primary = true) }
+        Column(Modifier.widthIn(max = 440.dp), Arrangement.spacedBy(Space.l)) { Wordmark(height = 44.dp); WelcomeText(); KButton(tr("Get started"), onStart, primary = true) }
         KliqMark(300.dp)
     } else Column(Modifier.fillMaxSize().padding(Space.xl), Arrangement.SpaceBetween, Alignment.Start) {
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { KliqMark(176.dp) }
-        Column(Modifier.widthIn(max = 480.dp), Arrangement.spacedBy(Space.l)) { Wordmark(height = 36.dp); WelcomeText(); KButton("Get started", onStart, Modifier.fillMaxWidth(), primary = true) }
+        Column(Modifier.widthIn(max = 480.dp), Arrangement.spacedBy(Space.l)) { Wordmark(height = 36.dp); WelcomeText(); KButton(tr("Get started"), onStart, Modifier.fillMaxWidth(), primary = true) }
     }
 }
-@Composable private fun WelcomeText() = Text("Your channels and your TV guide on one screen. Bring a playlist from your provider and start watching.", style = Kliq.type.body.copy(fontSize = Kliq.type.heading.fontSize, lineHeight = Kliq.type.heading.lineHeight * 1.2f), color = Kliq.colors.muted)
+@Composable private fun WelcomeText() = Text(tr("Your channels and your TV guide on one screen. Bring a playlist from your provider and start watching."), style = Kliq.type.body.copy(fontSize = Kliq.type.heading.fontSize, lineHeight = Kliq.type.heading.lineHeight * 1.2f), color = Kliq.colors.muted)
 
 @Composable
 private fun GuideStep(app: AppModel, countries: Set<String>, onBack: () -> Unit, onDone: () -> Unit) {
@@ -103,15 +104,15 @@ private fun GuideStep(app: AppModel, countries: Set<String>, onBack: () -> Unit,
     var chosen by rememberSaveable { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(suggested) { if (chosen == null) suggested?.let { l -> chosen = l.filter { it.recommended }.map { it.id } } }
     val picked = chosen.orEmpty().toSet()
-    PageScaffold("Add a TV guide", onBack, detail = "A guide shows what is on now and next. It is matched to your channels automatically.", actions = {
-        StepButtons(if (picked.isNotEmpty()) "Use ${count(picked.size, "guide")}" else if (inUse.isNotEmpty()) "Continue" else null, { app.launch { epg.chooseRegistrySources(picked) }; onDone() }, if (picked.isNotEmpty() || inUse.isEmpty()) "Skip for now" else null) { onDone() }
+    PageScaffold(tr("Add a TV guide"), onBack, detail = tr("A guide shows what is on now and next. It is matched to your channels automatically."), actions = {
+        StepButtons(if (picked.isNotEmpty()) tr("Use {0}", count(picked.size, "guide")) else if (inUse.isNotEmpty()) tr("Continue") else null, { app.launch { epg.chooseRegistrySources(picked) }; onDone() }, if (picked.isNotEmpty() || inUse.isEmpty()) tr("Skip for now") else null) { onDone() }
     }) {
-        items(inUse, key = { "used:${it.id}" }) { s -> KRow(s.name, {}, detail = if (s.playlistId != null) "Comes with your playlist and is already on" else "Added by you", icon = KIcons.Check) }
+        items(inUse, key = { "used:${it.id}" }) { s -> KRow(s.shown(), {}, detail = if (s.playlistId != null) tr("Comes with your playlist and is already on") else tr("Added by you"), icon = KIcons.Check) }
         val list = suggested ?: return@PageScaffold
-        if (list.isNotEmpty()) { section("Free guides for ${countrySummary(countries)}"); note(GUIDE_NOTE); guidePicker(list, picked) { chosen = it.toList() } }
-        else note(if (countries.isEmpty()) "Go back and choose a country to see free guides for it." else "No free guide is known for ${countrySummary(countries)} yet. You can enter an address yourself.")
-        section("Your own guide")
-        if (inUse.none { it.playlistId == null }) item(key = "own") { KRow("Enter a guide address", { own = true }, icon = KIcons.Link, detail = "An XMLTV file, .xml or .gz") }
+        if (list.isNotEmpty()) { section(tr("Free guides for {0}", countrySummary(countries))); note(tr(GUIDE_NOTE)); guidePicker(list, picked) { chosen = it.toList() } }
+        else note(if (countries.isEmpty()) tr("Go back and choose a country to see free guides for it.") else tr("No free guide is known for {0} yet. You can enter an address yourself.", countrySummary(countries)))
+        section(tr("Your own guide"))
+        if (inUse.none { it.playlistId == null }) item(key = "own") { KRow(tr("Enter a guide address"), { own = true }, icon = KIcons.Link, detail = tr("An XMLTV file, .xml or .gz")) }
     }
     if (own) AddGuideDialog(app) { own = false }
 }
@@ -121,11 +122,11 @@ private fun Done(channels: Int, guides: Int, onStart: () -> Unit) = FocusScope(m
     val tv = Kliq.form.isTv
     Column(Modifier.fillMaxSize().padding(if (tv) 72.dp else Space.xl), Arrangement.spacedBy(Space.l, Alignment.CenterVertically), Alignment.Start) {
         KliqMark(56.dp)
-        Text("You are all set", Modifier.semantics { heading() }, style = Kliq.type.display, textAlign = TextAlign.Start)
+        Text(tr("You are all set"), Modifier.semantics { heading() }, style = Kliq.type.display, textAlign = TextAlign.Start)
         Text(
-            listOfNotNull(if (channels > 0) "${count(channels, "channel")} ${if (channels == 1) "is" else "are"} ready to watch." else "Add a playlist whenever you like, from Home or Settings.", if (guides > 0) "Your TV guide is loading in the background and appears as it arrives." else null).joinToString(" "),
+            listOfNotNull(if (channels > 0) tr("Ready to watch: {0}.", count(channels, "channel")) else tr("Add a playlist whenever you like, from Home or Settings."), if (guides > 0) tr("Your TV guide is loading in the background and appears as it arrives.") else null).joinToString(" "),
             Modifier.widthIn(max = 520.dp), style = Kliq.type.body, color = Kliq.colors.muted,
         )
-        KButton("Go to Home", onStart, primary = true)
+        KButton(tr("Go to Home"), onStart, primary = true)
     }
 }

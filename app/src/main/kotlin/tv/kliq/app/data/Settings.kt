@@ -48,6 +48,8 @@ data class Settings(
     val favoriteFilters: Set<String> = emptySet(),
     val homeSections: List<HomeSection> = HomeSection.entries,
     val pictureInPicture: Boolean = true,
+    /** Interface language, or null to follow the device. */
+    val language: String? = null,
 )
 
 private val Context.settingsStore by preferencesDataStore("settings")
@@ -69,7 +71,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p.setOrRemove(AUDIO, s.audioLanguage); p.setOrRemove(SUBTITLE, s.subtitleLanguage); p[SUBTITLES_ON] = s.subtitlesOn
             p[LOGO] = s.logoSize.name; p[GUIDE_HOURS] = s.guideHours; p[WIFI] = s.refreshOnWifiOnly; p.setOrRemove(LAST_CHANNEL, s.lastChannel)
             p[LAST_FILTER] = s.lastFilter; p[HIDDEN_FILTERS] = s.hiddenFilters; p[FAVORITE_FILTERS] = s.favoriteFilters
-            p[HOME] = s.homeSections.joinToString(",") { it.name }; p[PIP] = s.pictureInPicture
+            p[HOME] = s.homeSections.joinToString(",") { it.name }; p[PIP] = s.pictureInPicture; p.setOrRemove(LANGUAGE, s.language)
         }
     }
 
@@ -82,7 +84,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             guideHours = p[GUIDE_HOURS] ?: d.guideHours, refreshOnWifiOnly = p[WIFI] ?: d.refreshOnWifiOnly, lastChannel = p[LAST_CHANNEL], lastFilter = p[LAST_FILTER] ?: d.lastFilter,
             hiddenFilters = p[HIDDEN_FILTERS] ?: d.hiddenFilters, favoriteFilters = p[FAVORITE_FILTERS] ?: d.favoriteFilters,
             homeSections = p[HOME]?.split(',')?.mapNotNull { n -> HomeSection.entries.find { it.name == n } } ?: d.homeSections,
-            pictureInPicture = p[PIP] ?: d.pictureInPicture,
+            pictureInPicture = p[PIP] ?: d.pictureInPicture, language = p[LANGUAGE],
         )
     }
 
@@ -96,6 +98,6 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val SUBTITLE = stringPreferencesKey("subtitle_language"); val SUBTITLES_ON = booleanPreferencesKey("subtitles_on"); val LOGO = stringPreferencesKey("logo_size")
         val GUIDE_HOURS = intPreferencesKey("guide_hours"); val WIFI = booleanPreferencesKey("refresh_wifi_only"); val LAST_CHANNEL = longPreferencesKey("last_channel")
         val LAST_FILTER = stringPreferencesKey("last_filter"); val HIDDEN_FILTERS = stringSetPreferencesKey("hidden_filters"); val FAVORITE_FILTERS = stringSetPreferencesKey("favorite_filters")
-        val HOME = stringPreferencesKey("home_sections"); val PIP = booleanPreferencesKey("pip")
+        val HOME = stringPreferencesKey("home_sections"); val PIP = booleanPreferencesKey("pip"); val LANGUAGE = stringPreferencesKey("language")
     }
 }

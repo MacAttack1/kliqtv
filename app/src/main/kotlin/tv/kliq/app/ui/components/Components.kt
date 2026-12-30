@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.components
 
+import tv.kliq.app.ui.util.tr
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -178,7 +179,7 @@ fun KRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, deta
 
 @Composable
 fun KSwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, detail: String? = null, enabled: Boolean = true) =
-    KRow(title, { onChange(!checked) }, modifier.semantics { role = Role.Switch }, detail = detail, value = if (checked) "On" else "Off", enabled = enabled) { SwitchMark(checked) }
+    KRow(title, { onChange(!checked) }, modifier.semantics { role = Role.Switch }, detail = detail, value = if (checked) tr("On") else tr("Off"), enabled = enabled) { SwitchMark(checked) }
 
 @Composable
 private fun SwitchMark(on: Boolean) {
@@ -307,7 +308,7 @@ fun KDialog(onDismiss: () -> Unit, title: String, body: String? = null, confirm:
                 Text(title, style = Kliq.type.title)
                 if (body != null) Text(body, style = Kliq.type.body, color = c.muted)
                 content?.invoke(this)
-                Row(Modifier.align(Alignment.End).padding(top = Space.s), Arrangement.spacedBy(Space.s)) { KButton("Cancel", onDismiss); KButton(confirm, onConfirm, primary = !danger, danger = danger, enabled = confirmEnabled) }
+                Row(Modifier.align(Alignment.End).padding(top = Space.s), Arrangement.spacedBy(Space.s)) { KButton(tr("Cancel"), onDismiss); KButton(confirm, onConfirm, primary = !danger, danger = danger, enabled = confirmEnabled) }
             }
         }
         if (Kliq.form.isTv) LaunchedEffect(Unit) { awaitFrame(); runCatching { first.requestFocus() } }

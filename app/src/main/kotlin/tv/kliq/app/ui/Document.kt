@@ -1,5 +1,6 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.tr
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ fun DocumentPage(app: AppModel, title: String, asset: String) {
     val list = rememberLazyListState(); val scope = rememberCoroutineScope(); val focus = remember { FocusRequester() }; val tv = Kliq.form.isTv
     Column(Modifier.fillMaxSize().padding(horizontal = if (tv) 40.dp else 0.dp), horizontalAlignment = if (tv) Alignment.Start else Alignment.CenterHorizontally) {
         Row(Modifier.padding(horizontal = if (tv) 0.dp else Space.s, vertical = if (tv) 0.dp else Space.s).padding(top = if (tv) 32.dp else 0.dp).align(Alignment.Start), verticalAlignment = Alignment.CenterVertically) {
-            if (!tv) KIconButton(KIcons.Back, "Back", app::pop)
+            if (!tv) KIconButton(KIcons.Back, tr("Back"), app::pop)
             Text(title, Modifier.padding(start = Space.xs, bottom = Space.s).semantics { heading() }, style = Kliq.type.title)
         }
         LazyColumn(
