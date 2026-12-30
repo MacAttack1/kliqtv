@@ -99,7 +99,7 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
     fun play(target: PlayableStream, audioLanguage: String? = null, subtitleLanguage: String? = null) {
         if (stream?.channelId == target.channelId && state.value.phase !in setOf(PlayPhase.IDLE, PlayPhase.FAILED)) { playerState.value?.play(); return }
         noteWatched()
-        stream = target
+        stream = target; openedAt = android.os.SystemClock.elapsedRealtime()
         useAlternate = false
         policy = RecoveryPolicy()
         recovery?.cancel()
@@ -164,6 +164,7 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
         startWatchdog()
     }
 
+    private var openedAt = 0L
     @Volatile private var headers: Map<String, String> = emptyMap()
 
     private fun mime(url: String): String? {
@@ -229,6 +230,7 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
         override fun onPlaybackStateChanged(playbackState: Int) = refreshPhase()
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = refreshPhase()
         override fun onVideoSizeChanged(size: VideoSize) { if (size.height > 0) mutable.update { it.copy(videoAspect = size.width * size.pixelWidthHeightRatio / size.height) } }
+        override fun onRenderedFirstFrame() { if (openedAt > 0) { Log.i(TAG, "Picture after ${android.os.SystemClock.elapsedRealtime() - openedAt} ms"); openedAt = 0 } }
         override fun onTracksChanged(tracks: Tracks) = readTracks(tracks)
         override fun onPlayerError(error: PlaybackException) { Log.w(TAG, "Playback error ${error.errorCodeName}"); recover(classify(error)) }
 

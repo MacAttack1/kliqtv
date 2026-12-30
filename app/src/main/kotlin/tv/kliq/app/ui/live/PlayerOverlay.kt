@@ -103,9 +103,10 @@ fun PlaybackStatus(model: LiveModel, engine: PlaybackEngine, compact: Boolean, m
                 Modifier.fillMaxSize().background(Color(0xD9101216)).padding(if (compact) Space.m else Space.xl).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(Space.m, Alignment.CenterVertically), Alignment.CenterHorizontally,
             ) {
                 Text(problem ?: failureText(state.failure), Modifier.widthIn(max = 420.dp), style = if (compact) Kliq.type.small else Kliq.type.heading, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                if (!compact || Kliq.form.isTouch) KButton("Try again", { model.playing?.let { if (problem != null) model.tune(it.id) else engine.retry() } }, icon = KIcons.Refresh)
+                if (!compact || Kliq.form.isTouch) // On TV the player itself holds focus, and OK means this button.
+                    KButton("Try again", { retry(model, engine) }, icon = KIcons.Refresh, forceFocused = Kliq.form.isTv)
             }
-            state.phase == PlayPhase.LOADING || state.phase == PlayPhase.RECOVERING -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            state.phase == PlayPhase.LOADING || state.phase == PlayPhase.RECOVERING -> Column(if (compact) Modifier else Modifier.clip(Shapes.large).background(Color(0x99101216)).padding(Space.l), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 CircularProgressIndicator(Modifier.size(if (compact) 24.dp else 40.dp), Kliq.colors.accent, strokeWidth = 3.dp)
                 if (state.phase == PlayPhase.RECOVERING && !compact) Text("Reconnecting", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Kliq.type.label, color = Color.White)
             }
@@ -113,6 +114,9 @@ fun PlaybackStatus(model: LiveModel, engine: PlaybackEngine, compact: Boolean, m
         }
     }
 }
+
+private fun failed(model: LiveModel, engine: PlaybackEngine) = model.problem != null || engine.state.value.phase == PlayPhase.FAILED
+private fun retry(model: LiveModel, engine: PlaybackEngine) { model.playing?.let { if (model.problem != null) model.tune(it.id) else engine.retry() } }
 
 /** Full-screen player. Controls show on interaction and leave by themselves. */
 @Composable
@@ -143,7 +147,7 @@ fun FullscreenPlayer(model: LiveModel, engine: PlaybackEngine, settings: Setting
                         Key.DirectionDown -> { if (down) model.zap(1); true }
                         Key.DirectionLeft -> { if (!down) { list = true }; true }
                         Key.DirectionRight -> { if (!down) controls = true; true }
-                        Key.DirectionCenter, Key.Enter, Key.Menu -> { if (!down) controls = true; true }
+                        Key.DirectionCenter, Key.Enter, Key.Menu -> { if (!down) { if (e.key != Key.Menu && failed(model, engine)) retry(model, engine) else controls = true }; true }
                         else -> false
                     }
                 }.focusable() else Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { onSettings { it.copy(aspect = AspectMode.entries[(it.aspect.ordinal + 1) % 3]) } }) { if (list) list = false else controls = !controls } }

@@ -59,7 +59,8 @@ android {
             signingConfig = signingConfigs.findByName("release")
         }
         // The release build with a debug signature, for measuring on a device. Never distributed.
-        create("benchmark") { initWith(getByName("release")); applicationIdSuffix = ".benchmark"; signingConfig = signingConfigs.getByName("debug"); matchingFallbacks += "release" }
+        // -Pkliq.profile keeps real names, which recording a baseline profile needs. See docs/TESTING.md.
+        create("benchmark") { initWith(getByName("release")); if (providers.gradleProperty("kliq.profile").isPresent) { isMinifyEnabled = false; isShrinkResources = false }; applicationIdSuffix = ".benchmark"; signingConfig = signingConfigs.getByName("debug"); matchingFallbacks += "release" }
     }
 
     buildFeatures { compose = true; buildConfig = true }

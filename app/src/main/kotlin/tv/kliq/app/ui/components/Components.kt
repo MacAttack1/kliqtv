@@ -126,9 +126,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.tick(color: Color) 
 }
 
 @Composable
-fun KButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, primary: Boolean = false, enabled: Boolean = true, danger: Boolean = false) {
+fun KButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, primary: Boolean = false, enabled: Boolean = true, danger: Boolean = false, forceFocused: Boolean = false) {
     val c = Kliq.colors
-    KSurface(onClick, modifier, enabled = enabled, tick = false, memo = text, color = if (primary && enabled) c.accent else c.raised, contentColor = if (primary) c.onAccent else if (danger) c.danger else c.text) {
+    KSurface(onClick, modifier, enabled = enabled, tick = false, memo = text, forceFocused = forceFocused, color = if (primary && enabled) c.accent else c.raised, contentColor = if (primary) c.onAccent else if (danger) c.danger else c.text) {
         Row(Modifier.heightIn(min = if (Kliq.form.isTv) 40.dp else 48.dp).padding(horizontal = 18.dp, vertical = Space.s).align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             if (icon != null) Icon(icon, null, Modifier.size(20.dp))
             Text(text, style = Kliq.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
