@@ -55,7 +55,11 @@ class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def log_message(self, *a): print(time.strftime("%H:%M:%S"), self.command, self.path.split("?")[0], flush=True)
     def send(self, body, kind="text/plain", code=200):
-        body = body if isinstance(body, bytes) else body.encode(); self.send_response(code); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        body = body if isinstance(body, bytes) else body.encode(); self.send_response(code); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(body))); self.end_headers()
+        if A.kbps and len(body) > 65536:
+            step = A.kbps * 125 // 4
+            for i in range(0, len(body), step): self.wfile.write(body[i:i + step]); time.sleep(0.25)
+        else: self.wfile.write(body)
     def stream(self):
         self.send_response(200); self.send_header("Content-Type", "video/mp2t"); self.send_header("Connection", "close"); self.end_headers(); self.close_connection = True
         f = subprocess.Popen(["ffmpeg", "-v", "error", "-re", "-stream_loop", "-1", "-i", clip, "-map", "0", "-c", "copy", "-f", "mpegts", "-"], stdout=subprocess.PIPE)

@@ -48,6 +48,8 @@ Optimized build on the emulator above.
 | Channel change to first picture | | 2.9 to 4.3 s |
 | Database size | | about 140 MB |
 
+With 5,000 channels the import takes 22 s, or 33 s when the connection is limited to 512 kbit/s. Right after installing, before Android has compiled the app, it takes about 49 s. On the slow connection Home and the channels can be used while the guide is still downloading.
+
 On a desktop computer the parsers handle 200,000 playlist entries in 0.3 s, 500,000 programmes in 1.4 s, and 12,000 channel matches in 0.3 s.
 
 Frame rates were not measured, because the emulator draws everything on the processor and the numbers would mean nothing. Check scrolling on a real 1 to 2 GB TV before launch.
