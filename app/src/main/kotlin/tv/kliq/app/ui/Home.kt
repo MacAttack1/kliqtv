@@ -24,6 +24,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +56,7 @@ import tv.kliq.app.ui.live.categoryName
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 import tv.kliq.app.ui.util.minutesLeft
+import tv.kliq.app.ui.components.Loading
 import tv.kliq.app.ui.util.rememberClockFormat
 import tv.kliq.core.category.Category
 import tv.kliq.core.guide.progress
@@ -70,13 +74,16 @@ fun homeSectionName(s: HomeSection) = when (s) { HomeSection.CONTINUE -> "Contin
 
 private const val HOME_ROW = 20
 private const val ON_NOW_POOL = 80
+private const val REFRESH_REST = 1_000L
 
 @Composable
 fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
     val changes by app.graph.channels.changes.collectAsState(0); val playlists by app.graph.playlists.playlists.collectAsState(null)
     var data by remember { mutableStateOf<HomeData?>(null) }; var actions by remember { mutableStateOf<ChannelRow?>(null) }
-    LaunchedEffect(changes, app.live.now, playlists, app.live.choices.categories) {
-        val lists = playlists ?: return@LaunchedEffect
+    // A guide or playlist import changes the database many times a second. Each load runs to its end and then
+    // rests, so the screen fills at once during an import and costs little while it goes on.
+    LaunchedEffect(Unit) { snapshotFlow { listOf(changes, app.live.now, playlists, app.live.choices.categories) }.conflate().collect {
+        val lists = playlists ?: return@collect
         val c = app.graph.channels
         suspend fun row(f: ChannelFilter, n: Int = HOME_ROW) = app.withGuide(c.rows(c.ids(f, n).asList()))
         val recent = row(ChannelFilter.Recent, HOME_ROW + 1)
@@ -86,8 +93,9 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
         // Until there are favorites or history, a few categories fill the screen with things to watch.
         val starters = if (favorites.isEmpty() && recent.size < 2) app.live.choices.categories.sortedByDescending { it.count }.take(3).map { it.category to row(ChannelFilter.Standard(it.category)) } else emptyList()
         data = HomeData(mapOf(HomeSection.ON_NOW to (listed.ifEmpty { first }).take(HOME_ROW), HomeSection.CONTINUE to recent.take(1), HomeSection.RECENT to recent.drop(1), HomeSection.FAVORITES to favorites, HomeSection.ADDED to row(ChannelFilter.Added)), lists, starters)
-    }
-    val d = data ?: return Box(Modifier.fillMaxSize())
+        delay(REFRESH_REST)
+    } }
+    val d = data ?: return SlowLoading()
     if (d.playlists.isEmpty()) { NoChannels(app, entry); return }
     val tv = Kliq.form.isTv; val side = if (tv) 40.dp else Space.l
     FocusScope(entry, Modifier.fillMaxSize()) {
@@ -107,6 +115,14 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
         }
     }
     actions?.let { ChannelActions(app, it) { actions = null } }
+}
+
+/** Stays empty for a moment, because a spinner that flashes on every start feels slower than none. */
+@Composable
+private fun SlowLoading() {
+    var show by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(500); show = true }
+    if (show) Loading(Modifier.fillMaxSize(), "Getting your channels ready") else Box(Modifier.fillMaxSize())
 }
 
 @Composable

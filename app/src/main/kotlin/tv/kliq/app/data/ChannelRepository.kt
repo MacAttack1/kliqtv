@@ -72,7 +72,7 @@ class ChannelRepository(private val db: KliqDatabase, private val clock: () -> L
             ChannelFilter.Favorites -> { where += " AND p.favorite = 1"; order = "p.favoritePosition" }
             ChannelFilter.Recent -> { joins.append(" JOIN watch_history h ON h.channelId = c.id"); order = "h.lastWatched DESC" }
             // The first import is not news. Only channels that turned up in a later refresh count.
-            ChannelFilter.Added -> { where += " AND c.addedAt > (SELECT MIN(x.addedAt) FROM channels x WHERE x.playlistId = c.playlistId) + 60000 AND c.addedAt > ?"; args += clock() - 14 * 86_400_000L; order = "c.addedAt DESC, c.position" }
+            ChannelFilter.Added -> { joins.append(" JOIN (SELECT playlistId, MIN(addedAt) AS at FROM channels GROUP BY playlistId) first ON first.playlistId = c.playlistId"); where += " AND c.addedAt > first.at + 60000 AND c.addedAt > ?"; args += clock() - 14 * 86_400_000L; order = "c.addedAt DESC, c.position" }
             ChannelFilter.Hidden -> where = "c.present = 1 AND l.enabled = 1 AND p.hidden = 1"
             is ChannelFilter.Standard -> { where += " AND c.category = ?"; args += filter.category.name }
             is ChannelFilter.InCountry -> { where += " AND COALESCE(p.countryOverride, c.country) = ?"; args += filter.code }

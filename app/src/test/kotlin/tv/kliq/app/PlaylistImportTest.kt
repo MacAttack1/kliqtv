@@ -119,4 +119,12 @@ class PlaylistImportTest {
         assertEquals(10_000, ids.size); assertTrue(hits.channels.any { it.name == "Channel 77" })
         println("10k channels: import ${(t1 - t0) / 1_000_000} ms, refresh ${(t2 - t1) / 1_000_000} ms, ids ${(t3 - t2) / 1_000_000} ms, 60 rows ${(t4 - t3) / 1_000_000} ms, search ${(t5 - t4) / 1_000_000} ms")
     }
+
+    /** One slow query here once kept Home empty for minutes. Desktop speed is far beyond a TV's, so the limit only catches work that grows with the square of the list. */
+    @Test fun `no channel list slows down with the square of its size`() = runBlocking<Unit> {
+        rig.serve("/big", m3u(*Array(10_000) { "Channel $it" })); val p = rig.playlists.add(PlaylistInput.Url("Big", rig.url("/big")))
+        val filters = listOf(ChannelFilter.All, ChannelFilter.Favorites, ChannelFilter.Recent, ChannelFilter.Added, ChannelFilter.Hidden, ChannelFilter.Standard(Category.SPORTS), ChannelFilter.InCountry("US"), ChannelFilter.Group("US | Sports"), ChannelFilter.Custom(1), ChannelFilter.Playlist(p.id))
+        rig.channels.ids(ChannelFilter.All)
+        for (f in filters) { val t = System.nanoTime(); rig.channels.ids(f, 20); val ms = (System.nanoTime() - t) / 1_000_000; assertTrue("${f.key} took $ms ms", ms < 400) }
+    }
 }
