@@ -58,7 +58,7 @@ class AccessibilityTest {
         }
         for (t in Tab.entries) { rule.runOnUiThread { rig.app.open(t) }; rule.waitForIdle(); check(t.name) }
         val id = runBlocking { rig.graph.db.playlists().all().first().id }; val channel = rig.app.live.ids[0]
-        for (page in listOf(Page.Playlists, Page.PlaylistDetail(id), Page.PlaylistForm(null), Page.GuideSources, Page.Countries, Page.Playback, Page.Appearance, Page.HomeLayout, Page.FavoriteOrder, Page.Groups, Page.Premium, Page.About, Page.ChannelEditor(channel), Page.GuideMatch(channel))) {
+        for (page in listOf(Page.Playlists, Page.PlaylistDetail(id), Page.PlaylistForm(null), Page.GuideSources, Page.Countries, Page.Playback, Page.Appearance, Page.HomeLayout, Page.FavoriteOrder, Page.Groups, Page.About, Page.ChannelEditor(channel), Page.GuideMatch(channel))) {
             rule.runOnUiThread { rig.app.push(page) }; rule.waitForIdle(); check(page.toString()); rule.runOnUiThread { rig.app.pop() }; rule.waitForIdle()
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())

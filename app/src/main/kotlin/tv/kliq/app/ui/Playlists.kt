@@ -66,12 +66,11 @@ fun playlistStatus(p: PlaylistEntity): String = when {
 
 @Composable
 fun PlaylistsPage(app: AppModel) {
-    val playlists by app.graph.playlists.playlists.collectAsState(null); val entitlement by app.graph.entitlements.entitlement.collectAsState()
-    val limit = remember(entitlement) { app.graph.entitlements.limits.playlists }
+    val playlists by app.graph.playlists.playlists.collectAsState(null)
     PageScaffold(tr("Playlists"), app::pop, detail = tr("Your channels come from the playlists you add here.")) {
         val list = playlists ?: return@PageScaffold
         items(list, key = { it.id }) { p -> KRow(p.name, { app.push(Page.PlaylistDetail(p.id)) }, detail = playlistStatus(p), icon = KIcons.Playlist, value = typeName(p.type)) }
-        item(key = "add") { KRow(tr("Add playlist"), { app.push(if (list.size < limit) Page.PlaylistForm(null) else Page.Premium) }, icon = KIcons.Add, detail = if (list.size < limit) null else tr("The free version includes one playlist")) }
+        item(key = "add") { KRow(tr("Add playlist"), { app.push(Page.PlaylistForm(null)) }, icon = KIcons.Add) }
         if (list.any { it.enabled && it.type != PlaylistType.M3U_FILE }) item(key = "refresh") { KRow(tr("Refresh everything now"), { RefreshWorker.runNow(app.getApplication(), force = true) }, icon = KIcons.Refresh, detail = tr("Updates playlists and guides in the background")) }
     }
 }

@@ -13,8 +13,8 @@ val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 val versionMajor = 0
-val versionMinor = 1
-val versionPatch = 1
+val versionMinor = 2
+val versionPatch = 0
 
 android {
     namespace = "tv.kliq.app"
@@ -29,12 +29,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "REGISTRY_URL", "\"https://raw.githubusercontent.com/MacAttack1/kliqtv/main/registry/epg-sources.json\"")
         buildConfigField("String", "RELEASES_URL", "\"https://api.github.com/repos/MacAttack1/kliqtv/releases/latest\"")
-        // Public half of Google Play's licence key pair. Safe to embed, set per developer account.
-        buildConfigField("String", "PLAY_LICENSE_KEY", "\"${providers.gradleProperty("kliq.playLicenseKey").orNull.orEmpty()}\"")
     }
 
     // Google Play forbids apps it distributes from updating themselves, so the updater and its
-    // install permission exist only in the direct build, and Play Billing only in the Play build.
+    // install permission exist only in the direct build.
     flavorDimensions += "store"
     productFlavors {
         create("play") { dimension = "store" }
@@ -73,13 +71,6 @@ android {
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 ksp { arg("room.schemaLocation", "$projectDir/schemas"); arg("room.generateKotlin", "true") }
 
-// A Play release without the licence key could not verify any purchase, so refuse to build one.
-gradle.taskGraph.whenReady {
-    if (allTasks.any { it.name == "bundlePlayRelease" } && !providers.gradleProperty("kliq.playLicenseKey").isPresent) {
-        throw GradleException("Set kliq.playLicenseKey before building the Play release. See docs/RELEASE.md.")
-    }
-}
-
 dependencies {
     implementation(project(":core"))
     implementation(libs.coroutines.android)
@@ -108,7 +99,6 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)
-    "playImplementation"(libs.billing)
 
     debugImplementation(libs.compose.test.manifest)
     testImplementation(platform(libs.compose.bom))

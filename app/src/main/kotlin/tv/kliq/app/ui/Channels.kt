@@ -61,7 +61,7 @@ fun ChannelEditorPage(app: AppModel, id: Long) {
         item(key = "place") { KChoiceRow(tr("Place in the list"), listOf<Boolean?>(null, true, false), when { p.customPosition == null -> null; p.customPosition < c.position -> true; else -> false }, { when (it) { null -> tr("Playlist order"); true -> tr("First"); false -> tr("Last") } }, { v -> app.launch { repo.place(id, v); prefs = repo.prefs(id) } }) }
         section(tr("Your groups"))
         items(groups, key = { it.id }) { g -> val on = g.id in member; KRow(g.name, { app.launch { repo.setInGroup(g.id, id, !on) } }, Modifier.semantics { role = Role.Checkbox; stateDescription = if (on) tr("In this group") else tr("Not in this group") }) { KCheckMark(on) } }
-        item(key = "new") { KRow(tr("New group"), { if (groups.size < app.graph.entitlements.limits.customGroups) naming = true else app.push(Page.Premium) }, icon = KIcons.Add) }
+        item(key = "new") { KRow(tr("New group"), { naming = true }, icon = KIcons.Add) }
         section(tr("Reset"))
         item(key = "reset") { KRow(tr("Undo every change to this channel"), { app.launch { val kept = repo.prefs(id); repo.savePrefs(ChannelPrefsEntity(id, favorite = kept.favorite, favoritePosition = kept.favoritePosition)); app.graph.epg.unassign(id); prefs = repo.prefs(id); name = c.name; logo = "" } }, icon = KIcons.Refresh, detail = tr("It stays in your favorites and groups")) }
     }
@@ -78,9 +78,9 @@ fun NameDialog(title: String, initial: String, onClose: () -> Unit, onSave: (Str
 fun GroupsPage(app: AppModel) {
     val groups by app.graph.channels.customGroups.collectAsState(null); var naming by remember { mutableStateOf(false) }
     PageScaffold(tr("Your groups"), app::pop, detail = tr("Groups appear in Live TV beside your playlist's own categories.")) {
-        val list = groups ?: return@PageScaffold; val allowed = list.size < app.graph.entitlements.limits.customGroups
+        val list = groups ?: return@PageScaffold
         items(list, key = { it.id }) { g -> KRow(g.name, { app.push(Page.Group(g.id)) }, icon = KIcons.Folder) }
-        item(key = "new") { KRow(tr("New group"), { if (allowed) naming = true else app.push(Page.Premium) }, icon = KIcons.Add, detail = if (allowed) tr("Then hold a channel in Live TV and choose Edit channel to add it") else tr("The free version includes one group")) }
+        item(key = "new") { KRow(tr("New group"), { naming = true }, icon = KIcons.Add, detail = tr("Then hold a channel in Live TV and choose Edit channel to add it")) }
     }
     if (naming) NameDialog(tr("New group"), "", { naming = false }) { n -> app.launch { app.graph.channels.createGroup(n) } }
 }

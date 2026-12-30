@@ -51,15 +51,9 @@ import tv.kliq.app.ui.theme.accentSwatch
 import tv.kliq.app.ui.util.count
 import tv.kliq.app.update.UpdateState
 import tv.kliq.app.work.RefreshWorker
-import tv.kliq.core.entitlement.Entitlement
-import tv.kliq.core.entitlement.Plan
 
 const val SUPPORT_URL = "https://github.com/MacAttack1/kliqtv/issues"
 
-fun premiumStatus(e: Entitlement): String = when (e) {
-    is Entitlement.Premium -> if (e.plan == Plan.LIFETIME) tr("Lifetime") else tr("Active")
-    Entitlement.Pending -> tr("Payment pending"); is Entitlement.OnHold -> tr("Payment problem"); Entitlement.Free -> tr("Free version")
-}
 private fun themeName(t: ThemeMode) = when (t) { ThemeMode.DARK -> tr("Dark"); ThemeMode.LIGHT -> tr("Light"); ThemeMode.SYSTEM -> tr("Same as device") }
 private fun accentName(a: Accent) = when (a) { Accent.AMBER -> tr("Amber"); Accent.TIDE -> tr("Teal"); Accent.IRIS -> tr("Violet"); Accent.CORAL -> tr("Coral"); Accent.SKY -> tr("Sky blue") }
 private fun interfaceLanguage(code: String?) = code?.let(Strings.languages::get) ?: tr("Same as device")
@@ -67,7 +61,7 @@ private fun startName(s: StartScreen) = when (s) { StartScreen.HOME -> tr("Home"
 
 @Composable
 fun SettingsScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
-    val playlists by app.graph.playlists.playlists.collectAsState(emptyList()); val sources by app.graph.epg.sources.collectAsState(emptyList()); val entitlement by app.graph.entitlements.entitlement.collectAsState()
+    val playlists by app.graph.playlists.playlists.collectAsState(emptyList()); val sources by app.graph.epg.sources.collectAsState(emptyList())
     PageScaffold(tr("Settings"), null, entry = entry) {
         app.updater?.let { u -> item(key = "update") { UpdateRow(app, onlyWhenAvailable = true) } }
         item(key = "playlists") { KRow(tr("Playlists"), { app.push(Page.Playlists) }, icon = KIcons.Playlist, value = playlists.size.toString(), detail = tr("Add, refresh and edit")) }
@@ -84,7 +78,6 @@ fun SettingsScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
         item(key = "start") { KChoiceRow(tr("When KLIQ TV opens"), StartScreen.entries, settings.startScreen, ::startName, { v -> app.change { it.copy(startScreen = v) } }) }
         item(key = "wifi") { KSwitchRow(tr("Refresh on Wi-Fi only"), settings.refreshOnWifiOnly, { v -> app.change { it.copy(refreshOnWifiOnly = v) }; RefreshWorker.schedule(app.getApplication(), v) }, detail = tr("Applies to automatic updates")) }
         item(key = "history") { KRow(tr("Clear watch history"), { app.launch { app.graph.channels.clearHistory() } }, icon = KIcons.Clock) }
-        if (app.graph.entitlements.storeAvailable) item(key = "premium") { KRow(tr("KLIQ TV Premium"), { app.push(Page.Premium) }, icon = KIcons.Premium, value = premiumStatus(entitlement)) }
         item(key = "about") { KRow(tr("About"), { app.push(Page.About) }, icon = KIcons.Info, value = BuildConfig.VERSION_NAME) }
     }
 }
@@ -105,22 +98,14 @@ val languageOptions: List<String?> get() = listOf<String?>(null) + languages.sor
 
 @Composable
 fun PlaybackPage(app: AppModel, settings: Settings) {
-    val e by app.graph.entitlements.entitlement.collectAsState(); val limits = remember(e) { app.graph.entitlements.limits }
     val touch = Kliq.form.isTouch
     PageScaffold(tr("Playback"), app::pop, detail = tr("Applies to every channel. A channel's own audio and subtitle choices are in its Edit screen.")) {
         item(key = "aspect") { KChoiceRow(tr("Picture size"), AspectMode.entries, settings.aspect, ::aspectName, { v -> app.change { it.copy(aspect = v) } }, ::aspectDetail) }
         item(key = "audio") { KChoiceRow(tr("Preferred audio"), languageOptions, settings.audioLanguage, ::languageName, { v -> app.change { it.copy(audioLanguage = v) } }, summary = tr("Used when a channel offers it")) }
         item(key = "subs") { KSwitchRow(tr("Show subtitles"), settings.subtitlesOn, { v -> app.change { it.copy(subtitlesOn = v) } }, detail = tr("When a channel has them")) }
         item(key = "subtitle") { KChoiceRow(tr("Preferred subtitles"), languageOptions, settings.subtitleLanguage, ::languageName, { v -> app.change { it.copy(subtitleLanguage = v) } }) }
-        item(key = "buffer") {
-            val summary = if (limits.advancedPlayer) null else tr("Part of Premium")
-            if (limits.advancedPlayer) KChoiceRow(tr("Buffering"), BufferMode.entries, settings.buffer, ::bufferName, { v -> app.change { it.copy(buffer = v) } }, ::bufferDetail, summary)
-            else KRow(tr("Buffering"), { app.push(Page.Premium) }, value = bufferName(BufferMode.BALANCED), detail = summary)
-        }
-        if (touch) item(key = "pip") {
-            if (limits.pictureInPicture) KSwitchRow(tr("Picture in picture"), settings.pictureInPicture, { v -> app.change { it.copy(pictureInPicture = v) } }, detail = tr("Keeps playing in a small window when you leave the app"))
-            else KRow(tr("Picture in picture"), { app.push(Page.Premium) }, detail = tr("Part of Premium"))
-        }
+        item(key = "buffer") { KChoiceRow(tr("Buffering"), BufferMode.entries, settings.buffer, ::bufferName, { v -> app.change { it.copy(buffer = v) } }, ::bufferDetail) }
+        if (touch) item(key = "pip") { KSwitchRow(tr("Picture in picture"), settings.pictureInPicture, { v -> app.change { it.copy(pictureInPicture = v) } }, detail = tr("Keeps playing in a small window when you leave the app")) }
     }
 }
 private fun bufferName(b: BufferMode) = when (b) { BufferMode.LOW_DELAY -> tr("Less delay"); BufferMode.BALANCED -> tr("Balanced"); BufferMode.STABLE -> tr("Steadier") }
@@ -128,10 +113,10 @@ private fun bufferDetail(b: BufferMode) = when (b) { BufferMode.LOW_DELAY -> tr(
 
 @Composable
 fun AppearancePage(app: AppModel, settings: Settings) {
-    val e by app.graph.entitlements.entitlement.collectAsState(); val limits = remember(e) { app.graph.entitlements.limits }; var accents by remember { mutableStateOf(false) }
+    var accents by remember { mutableStateOf(false) }
     PageScaffold(tr("Appearance"), app::pop) {
         item(key = "theme") { KChoiceRow(tr("Theme"), ThemeMode.entries, settings.theme, ::themeName, { v -> app.change { it.copy(theme = v) } }) }
-        item(key = "accent") { KRow(tr("Accent color"), { if (limits.customAccent) accents = true else app.push(Page.Premium) }, value = accentName(settings.accent), detail = if (limits.customAccent) null else tr("Part of Premium")) { Swatch(settings.accent) } }
+        item(key = "accent") { KRow(tr("Accent color"), { accents = true }, value = accentName(settings.accent)) { Swatch(settings.accent) } }
         section(tr("Live TV"))
         item(key = "layout") { KChoiceRow(tr("Open Live TV as"), LiveLayout.entries, settings.liveLayout, { if (it == LiveLayout.LIST) tr("Channel list") else tr("Program guide") }, { app.live.switchLayout(it) }, summary = tr("Switch any time inside Live TV")) }
         item(key = "logo") { KChoiceRow(tr("Channel logos"), LogoSize.entries, settings.logoSize, { it.name.lowercase().replaceFirstChar(Char::uppercase) }, { v -> app.change { it.copy(logoSize = v) } }) }
@@ -143,16 +128,15 @@ fun AppearancePage(app: AppModel, settings: Settings) {
 
 @Composable
 fun HomeLayoutPage(app: AppModel, settings: Settings) {
-    val e by app.graph.entitlements.entitlement.collectAsState(); val allowed = remember(e) { app.graph.entitlements.limits.homeLayout }; var moving by remember { mutableStateOf<HomeSection?>(null) }
+    var moving by remember { mutableStateOf<HomeSection?>(null) }
     fun set(list: List<HomeSection>) = app.change { it.copy(homeSections = list) }
     fun move(s: HomeSection, by: Int) { val l = settings.homeSections.toMutableList(); val i = l.indexOf(s); val t = i + by; if (t in l.indices) { l.removeAt(i); l.add(t, s); set(l) } }
     PageScaffold(tr("Home screen"), app::pop, detail = tr("Rows with nothing in them stay out of the way by themselves.")) {
-        if (!allowed) item(key = "premium") { KRow(tr("Arrange your home screen"), { app.push(Page.Premium) }, icon = KIcons.Premium, detail = tr("Part of Premium. These are the standard rows.")) }
         val hidden = HomeSection.entries - settings.homeSections.toSet()
         items(settings.homeSections, key = { it }) { s ->
-            KRow(homeSectionName(s), { if (allowed) moving = s }, enabled = allowed, trailing = if (Kliq.form.isTouch && allowed) ({ KIconButton(KIcons.Up, tr("Move up"), { move(s, -1) }); KIconButton(KIcons.Down, tr("Move down"), { move(s, 1) }) }) else null)
+            KRow(homeSectionName(s), { moving = s }, trailing = if (Kliq.form.isTouch) ({ KIconButton(KIcons.Up, tr("Move up"), { move(s, -1) }); KIconButton(KIcons.Down, tr("Move down"), { move(s, 1) }) }) else null)
         }
-        if (hidden.isNotEmpty()) { section(tr("Not shown")); items(hidden, key = { it }) { s -> KRow(homeSectionName(s), { if (allowed) set(settings.homeSections + s) }, icon = KIcons.Add, enabled = allowed) } }
+        if (hidden.isNotEmpty()) { section(tr("Not shown")); items(hidden, key = { it }) { s -> KRow(homeSectionName(s), { set(settings.homeSections + s) }, icon = KIcons.Add) } }
     }
     moving?.let { s ->
         KSheet({ moving = null }, homeSectionName(s)) {

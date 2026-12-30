@@ -16,9 +16,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import tv.kliq.app.billing.Entitlements
-import tv.kliq.app.billing.StoreGateway
-import tv.kliq.app.billing.createStoreGateway
 import tv.kliq.app.data.ChannelRepository
 import tv.kliq.app.data.EpgRepository
 import tv.kliq.app.data.KeystoreSecretBox
@@ -30,6 +27,8 @@ import tv.kliq.app.data.db.KliqDatabase
 import tv.kliq.app.data.net.Downloader
 import tv.kliq.app.data.net.Http
 import tv.kliq.app.playback.PlaybackEngine
+import tv.kliq.app.update.AppUpdater
+import tv.kliq.app.update.createUpdater
 import tv.kliq.app.work.RefreshWorker
 
 /**
@@ -47,8 +46,8 @@ open class AppGraph(val context: Context) {
     val playlists by lazy { PlaylistRepository(db, secrets, downloader, context.contentResolver, File(context.filesDir, "playlists")) }
     val channels by lazy { ChannelRepository(db) }
     val epg by lazy { EpgRepository(db, secrets, downloader, registry) }
-    open val store: StoreGateway by lazy { createStoreGateway(context) }
-    val entitlements by lazy { Entitlements(store, context, scope) }
+    /** Null in the Google Play version. */
+    open val updater: AppUpdater? by lazy { createUpdater(context, http) }
     val player by lazy { PlaybackEngine(context, http, scope) { id, seconds -> scope.launch { channels.recordWatch(id, seconds) } } }
 }
 

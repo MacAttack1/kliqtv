@@ -75,7 +75,7 @@ fun LazyListScope.guidePicker(sources: List<RegistrySource>, chosen: Set<String>
 
 @Composable
 fun GuideSourcesPage(app: AppModel, settings: Settings) {
-    val sources by app.graph.epg.sources.collectAsState(null); val refreshing by app.graph.epg.refreshing.collectAsState(); val entitlement by app.graph.entitlements.entitlement.collectAsState()
+    val sources by app.graph.epg.sources.collectAsState(null); val refreshing by app.graph.epg.refreshing.collectAsState()
     val suggested by produceState(emptyList<RegistrySource>(), settings.countries) { value = app.graph.epg.suggested(settings.countries) }
     var open by remember { mutableStateOf<Long?>(null) }; var adding by remember { mutableStateOf(false) }
     PageScaffold(tr("TV guide"), app::pop, detail = tr("Listings are matched to your channels by name. Channels keep working without them.")) {
@@ -85,25 +85,24 @@ fun GuideSourcesPage(app: AppModel, settings: Settings) {
         if (list.isNotEmpty()) section(tr("In use"))
         items(list, key = { it.id }) { s -> KRow(s.shown(), { open = s.id }, detail = guideStatus(s, refreshing == s.id), icon = if (s.failures >= 3) KIcons.Warning else KIcons.Guide) }
         section(tr("Add a guide"))
-        val free = !entitlement.isPremium && list.count { it.kind == SourceKind.CUSTOM } >= 1
-        item(key = "own") { KRow(tr("Enter a guide address"), { if (free) app.push(Page.Premium) else adding = true }, icon = KIcons.Link, detail = if (free) tr("The free version includes one guide address of your own") else tr("An XMLTV file, .xml or .gz")) }
+        item(key = "own") { KRow(tr("Enter a guide address"), { adding = true }, icon = KIcons.Link, detail = tr("An XMLTV file, .xml or .gz")) }
         val used = list.mapNotNull { it.registryId }.toSet(); val more = suggested.filter { it.id !in used }
         if (more.isNotEmpty()) { note(tr(GUIDE_NOTE)); guidePicker(more, emptySet()) { picked -> app.launch { app.graph.epg.chooseRegistrySources(used + picked); RefreshWorker.runNow(app.getApplication()) } } }
         else if (settings.countries.isEmpty()) note(tr("Choose your countries to see guides for them."))
     }
-    sources?.find { it.id == open }?.let { s -> GuideSourceSheet(app, s, refreshing == s.id, entitlement.isPremium) { open = null } }
+    sources?.find { it.id == open }?.let { s -> GuideSourceSheet(app, s, refreshing == s.id) { open = null } }
     if (adding) AddGuideDialog(app) { adding = false }
 }
 
 @Composable
-private fun GuideSourceSheet(app: AppModel, s: EpgSourceEntity, refreshing: Boolean, premium: Boolean, onClose: () -> Unit) {
+private fun GuideSourceSheet(app: AppModel, s: EpgSourceEntity, refreshing: Boolean, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     KSheet(onClose, s.shown()) {
         KRow(if (refreshing) tr("Updating") else tr("Update now"), { if (!refreshing) app.launch { runCatching { app.graph.epg.refresh(s.id) } } }, icon = KIcons.Refresh, detail = guideStatus(s, refreshing))
         KSwitchRow(tr("Use this guide"), s.enabled, { on -> app.launch { app.graph.epg.setEnabled(s.id, on) } })
         val next = listOf(6, 12, 24, 72).let { it[(it.indexOf(s.intervalHours) + 1) % it.size] }
-        KRow(tr("Update"), { if (premium) app.launch { app.graph.epg.setInterval(s.id, next) } else { onClose(); app.push(Page.Premium) } }, value = hoursName(s.intervalHours), detail = if (premium) null else tr("Part of Premium"), icon = KIcons.Clock)
-        KRow(tr("Prefer this guide"), { if (premium) { app.launch { app.graph.epg.prefer(s.id) }; onClose() } else { onClose(); app.push(Page.Premium) } }, detail = if (premium) tr("Wins when several guides list the same channel") else tr("Part of Premium"), icon = KIcons.Up)
+        KRow(tr("Update"), { app.launch { app.graph.epg.setInterval(s.id, next) } }, value = hoursName(s.intervalHours), icon = KIcons.Clock)
+        KRow(tr("Prefer this guide"), { app.launch { app.graph.epg.prefer(s.id) }; onClose() }, detail = tr("Wins when several guides list the same channel"), icon = KIcons.Up)
         if (s.kind != SourceKind.PLAYLIST) KRow(tr("Remove"), { scope.launch { onClose() }; app.launch { app.graph.epg.remove(s.id) } }, icon = KIcons.Delete, danger = true)
     }
 }

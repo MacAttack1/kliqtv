@@ -16,23 +16,29 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v6
       - name: Prepare signing
+        id: signing
         env:
           KEYSTORE: ${{ secrets.KLIQ_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.KLIQ_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KLIQ_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KLIQ_KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE" || { echo "::error::Add the signing secrets first. See docs/RELEASE.md."; exit 1; }
+          if [ -z "$KEYSTORE" ]; then echo "::notice::No signing secrets, so nothing was built. See docs/RELEASE.md."; exit 0; fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
           printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/kliq.jks"
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/kliq.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
-      - run: ./gradlew :core:test :app:testDirectDebugUnitTest :app:assembleDirectRelease
+      - name: Build
+        if: steps.signing.outputs.ready == 'true'
+        run: ./gradlew :core:test :app:testDirectDebugUnitTest :app:assembleDirectRelease
       - name: Check the version matches the tag
+        if: steps.signing.outputs.ready == 'true'
         run: |
           version=$(grep -o '"versionName": "[^"]*"' app/build/outputs/apk/direct/release/output-metadata.json | cut -d'"' -f4)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::The tag is $GITHUB_REF_NAME but the app says $version."; exit 1; }
-          mv app/build/outputs/apk/direct/release/app-direct-release.apk "kliq-tv-$version.apk"
+          mv app/build/outputs/apk/direct/release/app-direct-release.apk kliq-tv.apk
       - name: Publish
+        if: steps.signing.outputs.ready == 'true'
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" kliq-tv-*.apk --title "KLIQ TV ${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" kliq-tv.apk --title "KLIQ TV ${GITHUB_REF_NAME#v}" --generate-notes
       - if: always()
         run: rm -f keystore.properties "$RUNNER_TEMP/kliq.jks"

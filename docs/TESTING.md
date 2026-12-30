@@ -1,6 +1,6 @@
 # Testing
 
-Results are from December 30, 2026, version 0.1.1.
+Results are from December 30, 2026, version 0.2.0.
 
 ## Automated tests
 
@@ -10,10 +10,10 @@ Results are from December 30, 2026, version 0.1.1.
 
 | Suite | What it proves |
 |---|---|
-| `core` | M3U, Xtream and XMLTV parsing, time zones and daylight saving, channel matching, categories, guide windows, purchase rules, registry checks |
+| `core` | M3U, Xtream and XMLTV parsing, time zones and daylight saving, channel matching, categories, guide windows, registry checks |
 | `PlaylistImportTest` | Import, refresh, failed refresh, files, several playlists, Xtream, logins kept out of the channel table, 10,000 channels |
 | `GuideImportTest` | Country choice, several sources, duplicates, outages with saved listings kept, conditional downloads, manual matches |
-| `PhoneUiTest`, `TabletUiTest`, `TvUiTest`, `TvPagesTest` | The whole app from key press or tap to database: setup, browsing, guide, search, favorites, editing, groups, premium, legal pages |
+| `PhoneUiTest`, `TabletUiTest`, `TvUiTest`, `TvPagesTest` | The whole app from key press or tap to database: setup, browsing, guide, search, favorites, editing, groups, legal pages |
 | `TranslationsTest` | Every text exists in every language, with the same slots |
 | `AccessibilityTest` | Text contrast of at least 4.5 to 1 in both themes and all accents, touch targets of 48 dp, a spoken name on every control |
 | `GitHubUpdaterTest` | Version choice, checksum, damaged download, no checksum means no offer |

@@ -9,7 +9,13 @@ KLIQ TV is a player. It comes with no channels, subscriptions or streams. Viewer
 | Android | 7.0 (API 24) and newer, targets API 36 |
 | Size | about 3.7 MB |
 | Languages | English, Spanish, French, German, Portuguese |
-| Status | version 0.1.1, not yet released. See [docs/STATUS.md](docs/STATUS.md) |
+| Status | version 0.2.0. See [docs/STATUS.md](docs/STATUS.md) |
+
+## Download
+
+**[Download KLIQ TV for Android](https://github.com/MacAttack1/kliqtv/releases/latest/download/kliq-tv.apk)** (Android 7 or newer: TVs, TV boxes, phones and tablets)
+
+It is free. Allow your browser or file app to install apps when Android asks. On a TV, open the same link with the Downloader app. KLIQ TV tells you when a new version is ready.
 
 ## Build
 
@@ -17,7 +23,7 @@ You need JDK 21 and the Android SDK (platform 37.2).
 
 ```
 ./gradlew :app:assembleDirectDebug        # the version for GitHub, updates itself
-./gradlew :app:assemblePlayDebug          # the version for Google Play, with Play Billing
+./gradlew :app:assemblePlayDebug          # the version for Google Play, without the updater
 ./gradlew :core:test :app:testPlayDebugUnitTest :app:testDirectDebugUnitTest
 ```
 
@@ -27,7 +33,7 @@ To try it without a TV provider, run the made-up one: `python3 -I tools/devserve
 
 | Path | Contents |
 |---|---|
-| `core/` | Plain Kotlin: playlist and guide parsers, channel matching, categories, guide windows, purchase rules |
+| `core/` | Plain Kotlin: playlist and guide parsers, channel matching, categories, guide windows |
 | `app/` | The Android app: database, downloads, player, screens |
 | `registry/epg-sources.json` | The list of free TV guides. Installed apps read it from here, so it changes without an app update |
 | `store/` | Google Play listing text and pictures |

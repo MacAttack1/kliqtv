@@ -1,5 +1,8 @@
 package tv.kliq.app.ui
 
+import androidx.compose.ui.platform.LocalContext
+import tv.kliq.app.ui.components.KDialog
+import tv.kliq.app.update.UpdateState
 import tv.kliq.app.ui.util.tr
 import android.app.Activity
 import androidx.activity.compose.BackHandler
@@ -68,10 +71,23 @@ fun KliqApp(app: AppModel, settings: Settings, activity: Activity?, onPip: (() -
                     if (Kliq.form.isTouch) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Full screen")) { if (app.tab == Tab.LIVE && app.pages.isEmpty()) live.fullscreen = true else app.open(Tab.LIVE) })
                 })
                 if (live.fullscreen && !app.pictureInPicture && live.playing != null) FullscreenPlayer(live, player, settings, app::change, onExit = { live.fullscreen = false }, onPip = onPip, onActions = { actions = it })
+                if (!fullscreen) UpdateOffer(app)
                 actions?.let { ChannelActions(app, it) { actions = null } }
             }
         }
     }
+}
+
+/** Offers a new version once each time the app opens, and never over full-screen video. */
+@Composable
+private fun UpdateOffer(app: AppModel) {
+    val updater = app.updater ?: return; val state by updater.state.collectAsState(); val update = (state as? UpdateState.Available)?.update ?: return
+    if (app.updateLater == update.version) return
+    val context = LocalContext.current
+    KDialog({ app.updateLater = update.version }, tr("KLIQ TV {0} is ready", update.version), tr("Downloads the new version, then asks before installing"), tr("Update now"), {
+        app.updateLater = update.version; app.push(Page.About) // About shows the download as it runs
+        app.launch { updater.install(context, update) }
+    })
 }
 
 /** Remote buttons that mean the same thing everywhere in Live TV. */
@@ -150,7 +166,6 @@ private fun PageContent(app: AppModel, settings: Settings, page: Page, activity:
     is Page.GroupOrder -> OrderPage(app, page.name, ChannelFilter.Custom(page.id)) { app.graph.channels.reorderGroup(page.id, it) }
     is Page.Group -> GroupPage(app, page.id)
     Page.Groups -> GroupsPage(app)
-    Page.Premium -> PremiumPage(app, activity)
     Page.About -> AboutPage(app)
     is Page.Document -> DocumentPage(app, page.title, page.asset)
     is Page.ChannelEditor -> ChannelEditorPage(app, page.id)

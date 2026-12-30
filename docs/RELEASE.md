@@ -5,27 +5,14 @@
 | | Value |
 |---|---|
 | Application id | `tv.kliq.app` |
-| Subscription | `kliq_premium`, with base plans `monthly` and `annual` |
-| One-time product | `kliq_premium_lifetime` |
 
 Before publishing, check that "KLIQ TV" is free to use as a name and trademark in the countries where it will be sold.
 
 ## Signing key
 
-Make one key and keep it safe. Losing it means the GitHub version can never be updated again. Never commit it: the repository is public.
+Every version on GitHub must be signed with the same key, or installed copies refuse the update. The key was made on December 30, 2026. It is kept by the owner outside this public repository, with its password in `keystore.properties`. **Keep two copies.** If the key is lost, everyone has to uninstall and start again.
 
-```
-keytool -genkeypair -v -keystore kliq-release.jks -alias kliq -keyalg RSA -keysize 4096 -validity 10000
-```
-
-For builds on your computer, create `keystore.properties` in the project folder. Git ignores it.
-
-```
-storeFile=/safe/place/kliq-release.jks
-storePassword=...
-keyAlias=kliq
-keyPassword=...
-```
+To build, put `keystore.properties` in the project folder and point `storeFile` at the key. Git ignores both files.
 
 ## Version
 
@@ -33,36 +20,29 @@ Change `versionMajor`, `versionMinor` and `versionPatch` in `app/build.gradle.kt
 
 ## GitHub release, with automatic updates
 
-Installed copies of the `direct` build look at the newest release of this repository, check the SHA-256 that GitHub publishes for the file, and offer the update in Settings. Android asks before installing.
+Installed copies check the newest release each time they open. They compare the file with the SHA-256 that GitHub publishes, and offer the update in a message and in Settings. Android asks before installing. From Android 12, it can skip that question once KLIQ TV has installed an update itself.
 
-Once, under the repository's Settings, Secrets and variables, Actions, add:
-
-| Secret | Value |
-|---|---|
-| `KLIQ_KEYSTORE_BASE64` | output of `base64 -w0 kliq-release.jks` |
-| `KLIQ_STORE_PASSWORD` | keystore password |
-| `KLIQ_KEY_ALIAS` | `kliq` |
-| `KLIQ_KEY_PASSWORD` | key password |
-
-Then for each version, change the number, commit, and push a tag:
+By hand:
 
 ```
-git tag v0.1.0 && git push origin v0.1.0
+./gradlew :app:assembleDirectRelease
 ```
 
-`.github/workflows/release.yml` tests, builds, signs and publishes it.
+Create a release named `v<version>` from `main`, and attach `app/build/outputs/apk/direct/release/app-direct-release.apk` as `kliq-tv.apk`. Keep that file name, because the download link on the README depends on it.
+
+Or let GitHub do it: under Settings, Secrets and variables, Actions, add `KLIQ_KEYSTORE_BASE64` (from `base64 -w0 kliq-release.jks`), `KLIQ_STORE_PASSWORD`, `KLIQ_KEY_ALIAS` and `KLIQ_KEY_PASSWORD`. After that, pushing a tag such as `v0.2.1` tests, builds, signs and publishes it. Without the secrets the workflow does nothing.
 
 ## Google Play
 
 1. Create the app in Play Console with the application id above, and accept Play App Signing.
-2. Copy the license key from Monetization setup. Put `kliq.playLicenseKey=...` in `~/.gradle/gradle.properties`. It is a public key, but each developer account has its own.
-3. `./gradlew :app:bundlePlayRelease`, then upload `app/build/outputs/bundle/playRelease/app-play-release.aab`.
-4. Create the products above and set prices. Free trials are offers on the base plans, and the app shows them by itself.
+2. Set the app as free. An app that has been free on Google Play can never become a paid download.
+3. Put the signing key details in `keystore.properties`, as described above.
+4. `./gradlew :app:bundlePlayRelease`, then upload `app/build/outputs/bundle/playRelease/app-play-release.aab`.
 5. Turn on the Android TV form factor and add the TV banner and TV pictures.
 6. Copy the listing from [store/listing.md](../store/listing.md), the pictures from `store/`, and the answers below.
-7. Use internal testing first, with license testers, and try: buy, cancel, restore on a second device, a declined card, and a pending payment. Purchases have only been tested against a stand-in store so far.
+7. Use internal testing first.
 
-Personal developer accounts need a closed test before production access: at least 12 testers who stay opted in for 14 days in a row (checked December 2026). Organization accounts do not, but need a D-U-N-S number. A personal account that sells anything shows the owner's legal name and full address on Google Play.
+Personal developer accounts need a closed test before production access: at least 12 testers who stay opted in for 14 days in a row (checked December 2026). Organization accounts do not, but need a D-U-N-S number. A personal account shows the owner's legal name and country on Google Play. The full address is shown only for apps that make money, or where local law requires it.
 
 ### Answers for Play Console
 
@@ -72,7 +52,6 @@ Personal developer accounts need a closed test before production access: at leas
 | Ads | No |
 | App access | Everything works without an account. Reviewers need a playlist, so give them the address of one you have the rights to |
 | Data safety: collected or shared by the developer | None. Playlist logins go only to the provider the viewer enters |
-| Data safety: Google Play Billing | Follow Google's current guidance for the Billing Library, which can send diagnostics to Google |
 | Data encrypted in transit | Answer no, because a viewer's provider may offer only http |
 | Target audience | 18 and over is the simplest. The app is not made for children |
 | Content rating | Reference or utility app that plays content the user supplies |

@@ -1,5 +1,9 @@
 package tv.kliq.app
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import tv.kliq.app.update.AppUpdater
+import tv.kliq.app.update.AvailableUpdate
+import tv.kliq.app.update.UpdateState
 import kotlinx.coroutines.cancel
 import androidx.lifecycle.viewModelScope
 import android.app.Activity
@@ -31,9 +35,6 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.runBlocking
-import tv.kliq.app.billing.Offer
-import tv.kliq.app.billing.StoreEvent
-import tv.kliq.app.billing.StoreGateway
 import tv.kliq.app.data.SecretBox
 import tv.kliq.app.data.Settings
 import tv.kliq.app.data.SettingsStore
@@ -43,8 +44,6 @@ import tv.kliq.app.ui.AppModel
 import tv.kliq.app.ui.KliqApp
 import tv.kliq.app.ui.theme.FormFactor
 import tv.kliq.app.ui.theme.KliqTheme
-import tv.kliq.core.entitlement.Plan
-import tv.kliq.core.entitlement.StorePurchase
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import android.view.View
@@ -53,24 +52,18 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.core.app.ApplicationProvider
 
-/** A store whose answers the test decides. */
-class FakeStore : StoreGateway {
-    override var available = true
-    var owned: List<StorePurchase>? = emptyList(); var bought: Offer? = null; var catalog = listOf(Offer(Plan.MONTHLY, "kliq_premium", "$2.99", "m"), Offer(Plan.ANNUAL, "kliq_premium", "$19.99", "a", trialDays = 7), Offer(Plan.LIFETIME, "kliq_premium_lifetime", "$49.99", null))
-    override suspend fun purchases() = owned
-    override suspend fun offers() = catalog
-    override fun buy(activity: Activity, offer: Offer) { bought = offer }
-    override val purchaseUpdates = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    override val events = MutableSharedFlow<StoreEvent>(extraBufferCapacity = 1)
+/** An updater that finds only what a test gives it. */
+class FakeUpdater : AppUpdater {
+    override val state = MutableStateFlow<UpdateState>(UpdateState.Idle); var installed: String? = null
+    override suspend fun check() = Unit
+    override suspend fun install(context: Context, update: AvailableUpdate) { installed = update.version }
 }
-fun purchase(plan: Plan = Plan.MONTHLY, suspended: Boolean = false, pending: Boolean = false, renewing: Boolean = true) = StorePurchase(if (plan == Plan.LIFETIME) "kliq_premium_lifetime" else "kliq_premium", plan, !pending, pending, true, renewing, suspended, true)
 
 class TestGraph(context: Context) : AppGraph(context) {
     override val db: KliqDatabase by lazy { Room.inMemoryDatabaseBuilder(context, KliqDatabase::class.java).build() }
     override val secrets: SecretBox = FakeSecretBox()
+    override val updater = FakeUpdater()
     override val settings = SettingsStore(PreferenceDataStoreFactory.create { File(context.cacheDir, "s${System.nanoTime()}.preferences_pb") })
-    val fake = FakeStore()
-    override val store: StoreGateway = fake
 }
 class UiTestApplication : KliqApplication() { override fun onCreate() { graph = TestGraph(this); androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(this); super.onCreate() } }
 

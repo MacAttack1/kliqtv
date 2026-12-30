@@ -41,15 +41,10 @@ PRIVATE BY DESIGN
 • No account, no ads and no analytics.
 • Your playlist logins are encrypted on your device and only sent to your provider.
 
-KLIQ TV PREMIUM (OPTIONAL)
-Watching, the guide, favorites and search are free, with one playlist. Premium adds:
-• Unlimited playlists and channel groups
-• Your own home screen layout
-• Several guide addresses, update times and a preferred guide
-• Picture in picture on phones and tablets
-• Buffering control and accent colors
-
-Premium is available monthly, yearly or as a one-time purchase. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends. Manage or cancel in Google Play under Payments and subscriptions.
+COMPLETELY FREE
+• No subscriptions, no in-app purchases and no locked features.
+• Add as many playlists, guides and channel groups as you like.
+• Arrange your own home screen, choose an accent color, tune buffering, and keep watching in a small window on phones and tablets.
 
 ## Pictures
 

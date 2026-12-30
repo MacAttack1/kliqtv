@@ -77,7 +77,11 @@ class GitHubUpdater(private val context: Context, private val http: OkHttpClient
 
     private fun handOver(file: File) {
         val installer = context.packageManager.packageInstaller
-        val id = installer.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(context.packageName) })
+        val id = installer.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            // From Android 12, updates after the first one need no second question.
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        })
         installer.openSession(id).use { session ->
             session.openWrite("kliq", 0, file.length()).use { out -> file.inputStream().use { it.copyTo(out) }; session.fsync(out) }
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0

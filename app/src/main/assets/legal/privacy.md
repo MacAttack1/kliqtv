@@ -24,8 +24,6 @@ TV guides. The app downloads the guides you turn on, from your provider or from 
 
 GitHub. The app downloads its list of available TV guides from GitHub. The version downloaded directly from GitHub also checks there for app updates. The Google Play version does not.
 
-Google Play. In the Google Play version, Google handles purchases and tells the app whether you have Premium. Google's billing software in the app may also send Google technical data about how billing performs. The app never sees your payment details. Google's privacy policy applies to purchases.
-
 # Permissions
 
 Internet and network state are used to load playlists, guides and channels, and to wait for a connection. Keeping the device awake is used while something plays or updates. The direct version also asks to install packages, which it uses only for its own updates and only when you agree.

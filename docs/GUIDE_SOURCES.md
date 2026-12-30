@@ -1,6 +1,6 @@
 # Free TV guide sources
 
-**Read this before selling Premium or publishing on Google Play.** We found no free guide source that states permission for commercial use. "Free to download" is not a license.
+**Read this before publishing on Google Play.** We found no free guide source that states permission for commercial use. "Free to download" is not a license. KLIQ TV being free lowers the stakes but does not give permission.
 
 | Source | Countries | Updates | Format | Stated terms | In the app |
 |---|---|---|---|---|---|

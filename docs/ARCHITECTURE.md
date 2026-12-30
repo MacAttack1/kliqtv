@@ -6,16 +6,14 @@ Two modules. `:core` is plain Kotlin with no Android in it, so the logic that is
 screens (ui)  ->  AppModel, LiveModel  ->  repositories (data)  ->  Room, OkHttp, files
                          |                        |
                   PlaybackEngine (Media3)     core: parsers, matcher, policies
-                  Entitlements (billing)
 ```
 
 | Area | Where |
 |---|---|
 | Presentation | `app/ui`, one file per destination, shared parts in `ui/components`, tokens in `ui/theme` |
-| Domain rules | `core`: `playlist`, `epg`, `guide`, `category`, `entitlement`, `country` |
+| Domain rules | `core`: `playlist`, `epg`, `guide`, `category`, `country` |
 | Data | `app/data`: `PlaylistRepository`, `ChannelRepository`, `EpgRepository`, `Settings`, `data/db` |
 | Playback | `app/playback/PlaybackEngine` |
-| Billing | `app/billing/Entitlements`, with a `StoreGateway` per flavor |
 | Updates | `app/update`: does nothing in `play`, GitHub releases in `direct` |
 
 `AppGraph` in `KliqApplication.kt` creates everything lazily by hand.

@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pictureInPictureAllowed() = Build.VERSION.SDK_INT >= 26 && !isTelevision(this) && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
-        app.settings.value?.pictureInPicture == true && app.graph.entitlements.limits.pictureInPicture
+        app.settings.value?.pictureInPicture == true
 
     private fun enterSmallWindow() {
         if (Build.VERSION.SDK_INT < 26) return

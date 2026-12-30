@@ -2,7 +2,9 @@
 
 Each entry gives the choice, then why.
 
-**Two builds from one code base.** Google Play does not let its apps update themselves, and Play Billing does not work outside Play. So `play` has Billing and no updater, and `direct` has the GitHub updater, no purchases, and only the free features.
+**Two builds from one code base.** Google Play does not let its apps update themselves. So `play` has no updater, and `direct` has the GitHub updater. Everything else is the same.
+
+**Free, with nothing to buy.** Decided by the owner on December 30, 2026. Billing, the upgrade screen and all limits were removed. The earlier code is in the history up to version 0.1.1.
 
 **Two modules, wired by hand.** The object graph is about a dozen objects. Hilt would add build time and start-up work without making it clearer.
 
@@ -22,8 +24,6 @@ Each entry gives the choice, then why.
 
 **Crash reports stay on the device.** The last crash is written to private storage with addresses removed. The viewer can share it from About. There is no analytics or advertising SDK.
 
-**Purchases are checked on the device.** Signatures are verified against the Play license key, and Google Play is asked again at start and on return to the app. The saved answer is used only while Play cannot be reached, for up to 7 days. There is no server of ours, which also means a determined person with a modified app could unlock Premium. A server-side check is the upgrade if that ever matters.
-
 **R8 with a recorded baseline profile.** Start-up on the test emulator fell from 5.6 to 3.6 seconds with it.
 
 ## Versions
@@ -34,5 +34,5 @@ Each entry gives the choice, then why.
 |---|---|---|---|
 | Kotlin 2.5.0 | AGP 9.5.3 | Gradle 9.9.4 | KSP 2.3.16 |
 | Compose BOM 2026.12.00 | Media3 1.11.2 | Room 2.8.5 | DataStore 1.3.0 |
-| WorkManager 2.12.0 | OkHttp 5.5.1 | Coil 3.7.0 | Play Billing 9.2.1 |
+| WorkManager 2.12.0 | OkHttp 5.5.1 | Coil 3.7.0 | |
 | Coroutines 1.11.0 | Serialization 1.13.0 | Robolectric 4.18.1 | Roborazzi 1.85.0 |

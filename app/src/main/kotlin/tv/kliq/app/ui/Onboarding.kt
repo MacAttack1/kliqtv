@@ -65,12 +65,11 @@ fun Onboarding(app: AppModel) {
             countryPicker(query, { query = it }, countries.toSet()) { countries = it.toList() }
         }
         Step.PLAYLIST -> {
-            val limit = app.graph.entitlements.limits.playlists
             if (adding || saving || playlists.isEmpty()) PageScaffold(tr("Add your playlist"), ::back, startInList = true, detail = tr("KLIQ TV plays channels from your own TV provider. Use the details they gave you. They are encrypted on this device and only sent to that provider."), actions = if (playlists.isEmpty()) ({ StepButtons(null, {}, tr("Skip for now")) { step = Step.GUIDE } }) else null) {
                 item(key = "form") { PlaylistForm(app, null, { saving = it }) { adding = false } }
             } else PageScaffold(tr("Your playlist is ready"), ::back, actions = { StepButtons(tr("Continue"), { step = Step.GUIDE }) }) {
                 items(playlists, key = { it.id }) { p -> KRow(p.name, {}, detail = playlistStatus(p), icon = KIcons.Check) }
-                if (playlists.size < limit) item(key = "more") { KRow(tr("Add another playlist"), { adding = true }, icon = KIcons.Add) }
+                item(key = "more") { KRow(tr("Add another playlist"), { adding = true }, icon = KIcons.Add) }
             }
         }
         Step.GUIDE -> GuideStep(app, countries.toSet(), ::back) { step = Step.DONE }

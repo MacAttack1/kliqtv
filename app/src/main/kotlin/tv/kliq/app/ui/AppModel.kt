@@ -21,7 +21,6 @@ import tv.kliq.app.data.Settings
 import tv.kliq.app.data.StartScreen
 import tv.kliq.app.ui.live.LiveModel
 import tv.kliq.app.update.AppUpdater
-import tv.kliq.app.update.createUpdater
 import tv.kliq.app.work.RefreshWorker
 
 enum class Tab { HOME, LIVE, FAVORITES, SEARCH, SETTINGS }
@@ -41,7 +40,6 @@ sealed interface Page {
     data class GroupOrder(val id: Long, val name: String) : Page
     data class Group(val id: Long) : Page
     data object Groups : Page
-    data object Premium : Page
     data object About : Page
     data class Document(val title: String, val asset: String) : Page
     data class ChannelEditor(val id: Long) : Page
@@ -51,7 +49,7 @@ sealed interface Page {
 class AppModel(application: Application) : AndroidViewModel(application) {
     val graph: AppGraph = (application as KliqApplication).graph
     val live = LiveModel(graph, viewModelScope)
-    val updater: AppUpdater? = createUpdater(application, graph.http)
+    val updater: AppUpdater? = graph.updater
 
     /** Null only during the first moments of a cold start, while the splash screen is still up. */
     val settings: StateFlow<Settings?> = graph.settings.settings.onEach { withContext(Dispatchers.IO) { Strings.use(graph.context, it.language) } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -59,6 +57,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     var tab by mutableStateOf(Tab.HOME); private set
     val pages = mutableStateListOf<Page>()
     var pictureInPicture by mutableStateOf(false)
+    /** The version the viewer chose to leave for later. It is offered again next time the app opens. */
+    var updateLater by mutableStateOf<String?>(null)
 
     init {
         viewModelScope.launch {
@@ -66,7 +66,6 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             graph.player.applySettings(first)
             live.start(first)
             if (first.onboarded) applyStart(first)
-            graph.entitlements.start()
             launch { graph.settings.settings.collect { graph.player.applySettings(it); live.onSettings(it) } }
             refreshDue()
             updater?.check()
@@ -108,8 +107,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun change(block: (Settings) -> Settings) { viewModelScope.launch { graph.settings.update(block) } }
     fun launch(block: suspend () -> Unit) { viewModelScope.launch { block() } }
 
-    /** Purchases can change while the app is in the background, for example in Google Play itself. */
-    fun onForeground() { if (settings.value != null) viewModelScope.launch { graph.entitlements.sync(); refreshDue() } }
+    fun onForeground() { if (settings.value != null) viewModelScope.launch { refreshDue() } }
 
     /** A TV is often asleep or offline when the six-hour check comes round, so opening the app catches up. */
     private suspend fun refreshDue() {

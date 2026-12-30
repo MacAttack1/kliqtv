@@ -18,17 +18,11 @@ javax.inject annotations. Copyright The JSR-330 Expert Group.
 
 JSpecify annotations. Copyright The JSpecify Authors.
 
-Firebase encoders and Google DataTransport, included with Google Play Billing in the Google Play version. Copyright Google LLC.
-
 Material Symbols icons. Copyright Google LLC. Converted to vector paths for this app.
 
 # SIL Open Font License 1.1
 
 The Archivo typeface.
-
-# Google Play Billing
-
-Google Play Billing Library and Google Play services, included in the Google Play version, are used under the Android Software Development Kit License at developer.android.com/studio/terms.
 
 # Public domain
 

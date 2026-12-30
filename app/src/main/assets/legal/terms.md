@@ -16,15 +16,9 @@ Use KLIQ TV only with content you have the right to watch. Do not use it to get 
 
 Listings come from your provider or from independent projects. They can be late, incomplete or wrong, and a guide can stop at any time. KLIQ TV shows only what a guide contains and does not fill gaps with invented listings.
 
-# Premium
+# Price
 
-The app is free to use, and Premium adds optional features. Premium is sold through Google Play. The price and billing period are shown before you buy.
-
-A subscription renews automatically until you cancel it in Google Play. After you cancel, Premium stays on until the end of the period you paid for. A lifetime purchase is paid once and does not renew.
-
-Google Play handles payments and refunds under its own policies. Nothing in these terms limits refund rights you have by law. Premium does not include any channels.
-
-If Premium ends, your playlists and settings stay on the device. Features that need Premium turn off until you have it again.
+KLIQ TV is free. It has no paid features, no subscriptions and no advertising. Your TV provider may charge for its own service, which has nothing to do with KLIQ TV.
 
 # No warranty
 

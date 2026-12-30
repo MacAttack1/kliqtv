@@ -1,6 +1,7 @@
 package tv.kliq.app
 
 import android.view.KeyEvent.*
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
@@ -49,16 +50,23 @@ class TvPagesTest {
         rig.press(KEYCODE_MENU); rig.waitFor("Hide channel"); rig.press(KEYCODE_DPAD_DOWN, 4); rig.press(KEYCODE_DPAD_CENTER); rig.until("hidden") { rig.app.live.ids.size == 59 }
     }
 
+    @Test fun `an update is offered once and never over full-screen video`() {
+        rig.seed(); rig.start(); rig.waitFor("On now"); val updater = rig.graph.updater; val found = tv.kliq.app.update.UpdateState.Available(tv.kliq.app.update.AvailableUpdate("9.0.0", "", "", "x", 1))
+        rig.go(Tab.LIVE); rig.waitFor("North News"); rig.press(KEYCODE_DPAD_CENTER); rig.until("playing") { rig.app.live.playing != null }; rig.press(KEYCODE_DPAD_CENTER); rig.until("full screen") { rig.app.live.fullscreen }; updater.state.value = found; rule.waitForIdle(); rule.onNodeWithText("KLIQ TV 9.0.0 is ready").assertDoesNotExist()
+        rig.press(KEYCODE_BACK); rig.waitFor("KLIQ TV 9.0.0 is ready"); rig.shot("update"); rig.press(KEYCODE_BACK); rule.waitForIdle(); rule.onNodeWithText("KLIQ TV 9.0.0 is ready").assertDoesNotExist(); assertEquals(null, updater.installed)
+        rule.runOnUiThread { rig.app.updateLater = null }; rig.waitFor("Update now"); rig.press(KEYCODE_DPAD_RIGHT); rig.focused("Update now"); rig.press(KEYCODE_DPAD_CENTER); rig.until("installing") { updater.installed == "9.0.0" }; assertEquals(Page.About, rig.app.pages.last())
+    }
+
     @Test fun `long German texts fit on a TV`() {
         rig.seed(); rig.settings { it.copy(language = "de") }; rig.start(); rig.waitFor("Läuft jetzt"); rig.shot("de-home"); rig.go(Tab.LIVE); rig.waitFor("North News"); rig.shot("de-live"); rig.press(KEYCODE_DPAD_LEFT); rig.waitFor("Anzeigen"); rig.shot("de-filters"); rig.press(KEYCODE_BACK)
-        listOf(Page.GuideSources to "Guides jetzt aktualisieren", Page.PlaylistForm(null) to "Playlist-Adresse", Page.Premium to "Käufe wiederherstellen").forEach { (page, text) -> rule.runOnUiThread { rig.app.push(page) }; rig.waitFor(text); rig.shot("de-${page.toString().substringBefore('(').lowercase()}"); rig.press(KEYCODE_BACK); rig.until("closed") { rig.app.pages.isEmpty() } }
+        listOf(Page.GuideSources to "Guides jetzt aktualisieren", Page.PlaylistForm(null) to "Playlist-Adresse").forEach { (page, text) -> rule.runOnUiThread { rig.app.push(page) }; rig.waitFor(text); rig.shot("de-${page.toString().substringBefore('(').lowercase()}"); rig.press(KEYCODE_BACK); rig.until("closed") { rig.app.pages.isEmpty() } }
     }
 
     @Test fun `every settings page opens and closes`() {
         rig.seed(); rig.start(); rig.go(Tab.SETTINGS); rig.waitFor("Playlists"); rig.shot("settings"); rig.focused("Playlists")
         val id = runBlocking { rig.graph.db.playlists().all().first().id }; val channel = rig.app.live.ids[0]
         listOf(Page.Playlists to "Add playlist", Page.PlaylistDetail(id) to "Refresh now", Page.PlaylistForm(null) to "Playlist address", Page.GuideSources to "Update guides now", Page.Countries to "Select all", Page.Playback to "Picture size",
-            Page.Appearance to "Theme", Page.HomeLayout to "Arrange your home screen", Page.HiddenChannels to "No channels are hidden", Page.Groups to "New group", Page.Premium to "Restore purchases", Page.About to "Privacy policy", Page.GuideMatch(channel) to "Linked automatically")
+            Page.Appearance to "Theme", Page.HomeLayout to "Rows with nothing in them stay out of the way by themselves.", Page.HiddenChannels to "No channels are hidden", Page.Groups to "New group", Page.About to "Privacy policy", Page.GuideMatch(channel) to "Linked automatically")
             .forEach { (page, text) -> rule.runOnUiThread { rig.app.push(page) }; rig.waitFor(text); rig.anythingFocused(page.toString()); rig.shot("page-${page.toString().substringBefore('(').lowercase()}"); rig.press(KEYCODE_BACK); rig.until("$page closed") { rig.app.pages.isEmpty() } }
         rig.focused("Playlists")
     }
