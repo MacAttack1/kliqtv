@@ -1,5 +1,14 @@
 package tv.kliq.app.ui.components
 
+import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -27,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -77,8 +85,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -236,16 +242,19 @@ fun KTextField(value: String, onChange: (String) -> Unit, label: String, modifie
     var focused by remember { mutableStateOf(false) }; var entered by remember { mutableStateOf(false) }
     val inner = remember { FocusRequester() }; val outer = remember { FocusRequester() }
     val ime = LocalSoftwareKeyboardController.current; val focus = LocalFocusManager.current
+    // The field owns its text. Passing each letter through recomposition drops letters typed faster than a slow TV draws.
+    val state = rememberTextFieldState(value); val echoes = remember { ArrayDeque<String>() }; val change by rememberUpdatedState(onChange)
+    LaunchedEffect(state) { snapshotFlow { state.text.toString() }.drop(1).collect { echoes.addLast(it); change(it) } }
+    LaunchedEffect(value) { if (value in echoes) while (echoes.removeFirst() != value) Unit else if (value != state.text.toString()) state.setTextAndPlaceCursorAtEnd(value) }
     Column(modifier, Arrangement.spacedBy(6.dp)) {
         if (label.isNotEmpty()) Text(label, style = Kliq.type.label, color = c.muted)
         val field: @Composable (Modifier) -> Unit = { m ->
-            BasicTextField(
-                value, onChange, m.fillMaxWidth().semantics { contentDescription = label.ifEmpty { hint } }, singleLine = true, textStyle = Kliq.type.item.copy(color = c.text), cursorBrush = SolidColor(c.accentText),
-                visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = imeAction),
-                keyboardActions = KeyboardActions(onAny = { if (tv) { editing = false; ime?.hide(); outer.requestFocus() }; if (imeAction == ImeAction.Next && !tv) focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) else if (imeAction != ImeAction.Next) { ime?.hide(); onDone() } }),
-                decorationBox = { box -> Row(verticalAlignment = Alignment.CenterVertically) { if (leading != null) { Icon(leading, null, Modifier.size(20.dp), tint = c.muted); Spacer(Modifier.width(Space.m)) }; Box(Modifier.weight(1f)) { if (value.isEmpty()) Text(hint, style = Kliq.type.item, color = c.muted, maxLines = 1); box() } } },
-            )
+            val m2 = m.fillMaxWidth().semantics { contentDescription = label.ifEmpty { hint } }; val style = Kliq.type.item.copy(color = c.text); val cursor = SolidColor(c.accentText)
+            val options = KeyboardOptions(autoCorrectEnabled = false, keyboardType = if (password) KeyboardType.Password else keyboard, imeAction = imeAction)
+            val action = KeyboardActionHandler { if (tv) { editing = false; ime?.hide(); outer.requestFocus() }; if (imeAction == ImeAction.Next && !tv) focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) else if (imeAction != ImeAction.Next) { ime?.hide(); onDone() } }
+            val decor = TextFieldDecorator { box -> Row(verticalAlignment = Alignment.CenterVertically) { if (leading != null) { Icon(leading, null, Modifier.size(20.dp), tint = c.muted); Spacer(Modifier.width(Space.m)) }; Box(Modifier.weight(1f)) { if (state.text.isEmpty()) Text(hint, style = Kliq.type.item, color = c.muted, maxLines = 1); box() } } }
+            if (password) BasicSecureTextField(state, m2, textStyle = style, cursorBrush = cursor, keyboardOptions = options, onKeyboardAction = action, decorator = decor)
+            else BasicTextField(state, m2, textStyle = style, cursorBrush = cursor, keyboardOptions = options, onKeyboardAction = action, lineLimits = TextFieldLineLimits.SingleLine, decorator = decor)
         }
         val frame = Modifier.fillMaxWidth().clip(Shapes.medium).background(c.surface).border(if (focused || editing) 2.dp else 1.dp, if (focused || editing) c.accentText else c.line, Shapes.medium)
         if (tv) Box(
