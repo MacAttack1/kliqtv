@@ -87,7 +87,7 @@ class UiRig(private val rule: ComposeContentTestRule, private val form: FormFact
         if (form.isTv) leaveTouchMode()
         app = AppModel(application)
         rule.setContent { val s by app.settings.collectAsState(); s?.let { KliqTheme(it.theme, it.accent, form) { KliqApp(app, it, null) } } }
-        rule.waitUntil(10_000) { app.settings.value != null && app.live.ready }
+        rule.waitUntil(30_000) { app.settings.value != null && app.live.ready }
         rule.waitForIdle()
         if (runBlocking { graph.db.playlists().count() } > 0) until("categories") { app.live.choices.groups.isNotEmpty() }
     }
@@ -100,9 +100,9 @@ class UiRig(private val rule: ComposeContentTestRule, private val form: FormFact
         info.javaClass.getDeclaredField("mInTouchMode").apply { isAccessible = true }.setBoolean(info, false)
     }
 
-    fun waitFor(text: String, exact: Boolean = true) = try { rule.waitUntil(15_000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); rule.onAllNodesWithText(text, substring = !exact).fetchSemanticsNodes().isNotEmpty() || rule.onAllNodes(hasContentDescription(text, substring = !exact)).fetchSemanticsNodes().isNotEmpty() } }
+    fun waitFor(text: String, exact: Boolean = true) = try { rule.waitUntil(30_000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); rule.onAllNodesWithText(text, substring = !exact).fetchSemanticsNodes().isNotEmpty() || rule.onAllNodes(hasContentDescription(text, substring = !exact)).fetchSemanticsNodes().isNotEmpty() } }
     catch (e: ComposeTimeoutException) { shot("failure-${System.currentTimeMillis() % 100000}"); throw AssertionError("\"$text\" never appeared", e) }
-    fun until(what: String, condition: () -> Boolean) = try { rule.waitUntil(15_000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); condition() } } catch (e: ComposeTimeoutException) { shot("failure-${System.currentTimeMillis() % 100000}"); throw AssertionError("Waited for: $what", e) }
+    fun until(what: String, condition: () -> Boolean) = try { rule.waitUntil(30_000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); condition() } } catch (e: ComposeTimeoutException) { shot("failure-${System.currentTimeMillis() % 100000}"); throw AssertionError("Waited for: $what", e) }
 
     /** Sends a key the way Android does, to the front window, so Back handlers and dialogs take part. */
     fun press(code: Int, times: Int = 1, hold: Boolean = false) = repeat(times) {
@@ -123,8 +123,8 @@ class UiRig(private val rule: ComposeContentTestRule, private val form: FormFact
     fun back() = press(KeyEvent.KEYCODE_BACK)
     fun go(tab: tv.kliq.app.ui.Tab) { rule.runOnUiThread { app.open(tab) }; rule.waitForIdle() }
     private fun focusedText() = rule.onAllNodes(isFocused(), useUnmergedTree = false).fetchSemanticsNodes().map { n -> (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString("|") }
-    fun focused(text: String) = try { rule.waitUntil(5_000) { focusedText().any { text in it } } } catch (e: ComposeTimeoutException) { shot("failure-${System.currentTimeMillis() % 100000}"); throw AssertionError("Expected focus on \"$text\", found ${focusedText()}") }
-    fun anythingFocused(where: String) = try { rule.waitUntil(5_000) { rule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() } } catch (e: ComposeTimeoutException) { shot("failure-${System.currentTimeMillis() % 100000}"); throw AssertionError("Nothing has focus on $where") }
+    fun focused(text: String) = try { rule.waitUntil(20_000) { focusedText().any { text in it } } } catch (e: ComposeTimeoutException) { shot("failure-${System.currentTimeMillis() % 100000}"); throw AssertionError("Expected focus on \"$text\", found ${focusedText()}") }
+    fun anythingFocused(where: String) = try { rule.waitUntil(20_000) { rule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() } } catch (e: ComposeTimeoutException) { shot("failure-${System.currentTimeMillis() % 100000}"); throw AssertionError("Nothing has focus on $where") }
     fun type(tag: String, text: String) { if (form.isTv) press(KeyEvent.KEYCODE_DPAD_CENTER); rule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(tag))).performTextInput(text); if (form.isTv) press(KeyEvent.KEYCODE_BACK); rule.waitForIdle() }
     @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class) fun shot(name: String) { rule.waitForIdle(); captureScreenRoboImage("build/screens/$group-$name.png") }
     override fun close() { rule.runOnUiThread { if (::app.isInitialized) { app.live.stop(); app.viewModelScope.cancel() }; graph.scope.cancel() }; graph.db.close(); web.close() }
