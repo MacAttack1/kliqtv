@@ -86,7 +86,7 @@ object ChannelNames {
 
 enum class MatchMethod { MANUAL, ID, NAME, CALL_SIGN, FUZZY }
 
-data class GuideChannel(val sourceId: Long, val id: String, val names: List<String>, val country: String?, val priority: Int)
+open class GuideChannel(val sourceId: Long, val id: String, val names: List<String>, val country: String?, val priority: Int)
 
 data class ChannelMatch(val channel: GuideChannel, val method: MatchMethod, val score: Double)
 

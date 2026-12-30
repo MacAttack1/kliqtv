@@ -1,0 +1,1451 @@
+{
+ "schema": 1,
+ "revision": 1,
+ "updated": "2026-12-30",
+ "sources": [
+  {
+   "id": "epgshare-ae1",
+   "name": "United Arab Emirates listings",
+   "countries": [
+    "AE"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_AE1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 3
+  },
+  {
+   "id": "epgshare-al1",
+   "name": "Albania listings",
+   "countries": [
+    "AL"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_AL1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-ar1",
+   "name": "Argentina listings",
+   "countries": [
+    "AR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_AR1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-at1",
+   "name": "Austria listings",
+   "countries": [
+    "AT"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_AT1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 3
+  },
+  {
+   "id": "epgshare-au1",
+   "name": "Australia listings",
+   "countries": [
+    "AU"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_AU1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 4
+  },
+  {
+   "id": "epgshare-ba1",
+   "name": "Bosnia and Herzegovina listings",
+   "countries": [
+    "BA"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_BA1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-bb1",
+   "name": "Barbados listings",
+   "countries": [
+    "BB"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_BB1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-be2",
+   "name": "Belgium listings",
+   "countries": [
+    "BE"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_BE2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 8
+  },
+  {
+   "id": "epgshare-bg1",
+   "name": "Bulgaria listings",
+   "countries": [
+    "BG"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_BG1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-br1",
+   "name": "Brazil listings 1",
+   "countries": [
+    "BR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_BR1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-br2",
+   "name": "Brazil listings 2",
+   "countries": [
+    "BR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_BR2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-ca2",
+   "name": "Canada listings",
+   "countries": [
+    "CA"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_CA2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 7
+  },
+  {
+   "id": "epgshare-ch1",
+   "name": "Switzerland listings",
+   "countries": [
+    "CH"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_CH1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 6
+  },
+  {
+   "id": "epgshare-cl1",
+   "name": "Chile listings",
+   "countries": [
+    "CL"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_CL1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-co1",
+   "name": "Colombia listings",
+   "countries": [
+    "CO"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_CO1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-cr1",
+   "name": "Costa Rica listings",
+   "countries": [
+    "CR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_CR1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-cy1",
+   "name": "Cyprus listings",
+   "countries": [
+    "CY"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_CY1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-cz1",
+   "name": "Czech Republic listings",
+   "countries": [
+    "CZ"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_CZ1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 9
+  },
+  {
+   "id": "epgshare-de1",
+   "name": "Germany listings",
+   "countries": [
+    "DE"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_DE1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 3
+  },
+  {
+   "id": "epgshare-dk1",
+   "name": "Denmark listings",
+   "countries": [
+    "DK"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_DK1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-do1",
+   "name": "Dominican Republic listings",
+   "countries": [
+    "DO"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_DO1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-ec1",
+   "name": "Ecuador listings",
+   "countries": [
+    "EC"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_EC1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-es1",
+   "name": "Spain listings",
+   "countries": [
+    "ES"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_ES1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-fi1",
+   "name": "Finland listings",
+   "countries": [
+    "FI"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_FI1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-fr1",
+   "name": "France listings",
+   "countries": [
+    "FR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_FR1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 3
+  },
+  {
+   "id": "epgshare-gr1",
+   "name": "Greece listings",
+   "countries": [
+    "GR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_GR1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-hk1",
+   "name": "Hong Kong listings",
+   "countries": [
+    "HK"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_HK1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-hr1",
+   "name": "Croatia listings",
+   "countries": [
+    "HR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_HR1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-hu1",
+   "name": "Hungary listings",
+   "countries": [
+    "HU"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_HU1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-id1",
+   "name": "Indonesia listings",
+   "countries": [
+    "ID"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_ID1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-ie1",
+   "name": "Ireland listings",
+   "countries": [
+    "IE"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_IE1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-il1",
+   "name": "Israel listings",
+   "countries": [
+    "IL"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_IL1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-in1",
+   "name": "India listings 1",
+   "countries": [
+    "IN"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_IN1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 4
+  },
+  {
+   "id": "epgshare-in2",
+   "name": "India listings 2",
+   "countries": [
+    "IN"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_IN2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-in4",
+   "name": "India listings 4",
+   "countries": [
+    "IN"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_IN4.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 54,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-it1",
+   "name": "Italy listings",
+   "countries": [
+    "IT"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-jm1",
+   "name": "Jamaica listings",
+   "countries": [
+    "JM"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_JM1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-jp1",
+   "name": "Japan listings 1",
+   "countries": [
+    "JP"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_JP1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-jp2",
+   "name": "Japan listings 2",
+   "countries": [
+    "JP"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_JP2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-ke1",
+   "name": "Kenya listings",
+   "countries": [
+    "KE"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_KE1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-kr1",
+   "name": "South Korea listings",
+   "countries": [
+    "KR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_KR1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-lt1",
+   "name": "Lithuania listings",
+   "countries": [
+    "LT"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_LT1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-lu1",
+   "name": "Luxembourg listings",
+   "countries": [
+    "LU"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_LU1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 4
+  },
+  {
+   "id": "epgshare-lv1",
+   "name": "Latvia listings",
+   "countries": [
+    "LV"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_LV1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-mn1",
+   "name": "Mongolia listings",
+   "countries": [
+    "MN"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_MN1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-mt1",
+   "name": "Malta listings",
+   "countries": [
+    "MT"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_MT1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-mx1",
+   "name": "Mexico listings",
+   "countries": [
+    "MX"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_MX1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-my1",
+   "name": "Malaysia listings",
+   "countries": [
+    "MY"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_MY1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-ng1",
+   "name": "Nigeria listings",
+   "countries": [
+    "NG"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_NG1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-nl1",
+   "name": "Netherlands listings",
+   "countries": [
+    "NL"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_NL1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-no1",
+   "name": "Norway listings",
+   "countries": [
+    "NO"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_NO1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-nz1",
+   "name": "New Zealand listings",
+   "countries": [
+    "NZ"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_NZ1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-pa1",
+   "name": "Panama listings",
+   "countries": [
+    "PA"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_PA1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-pe1",
+   "name": "Peru listings",
+   "countries": [
+    "PE"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_PE1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-ph2",
+   "name": "Philippines listings",
+   "countries": [
+    "PH"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_PH2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-pl1",
+   "name": "Poland listings",
+   "countries": [
+    "PL"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_PL1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 9
+  },
+  {
+   "id": "epgshare-pt1",
+   "name": "Portugal listings",
+   "countries": [
+    "PT"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_PT1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-ro1",
+   "name": "Romania listings 1",
+   "countries": [
+    "RO"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_RO1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-ro2",
+   "name": "Romania listings 2",
+   "countries": [
+    "RO"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_RO2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-rs1",
+   "name": "Serbia listings",
+   "countries": [
+    "RS"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_RS1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 7
+  },
+  {
+   "id": "epgshare-sa2",
+   "name": "Saudi Arabia listings",
+   "countries": [
+    "SA"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_SA2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-se1",
+   "name": "Sweden listings",
+   "countries": [
+    "SE"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_SE1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-sg1",
+   "name": "Singapore listings",
+   "countries": [
+    "SG"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_SG1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-sk1",
+   "name": "Slovakia listings",
+   "countries": [
+    "SK"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_SK1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-sv1",
+   "name": "El Salvador listings",
+   "countries": [
+    "SV"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_SV1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-th1",
+   "name": "Thailand listings",
+   "countries": [
+    "TH"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_TH1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-tr1",
+   "name": "Turkiye listings 1",
+   "countries": [
+    "TR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-tr3",
+   "name": "Turkiye listings 3",
+   "countries": [
+    "TR"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_TR3.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 53,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-ua1",
+   "name": "Ukraine listings",
+   "countries": [
+    "UA"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_UA1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-uk1",
+   "name": "United Kingdom listings",
+   "countries": [
+    "GB"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_UK1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 3
+  },
+  {
+   "id": "epgshare-us2",
+   "name": "United States listings",
+   "countries": [
+    "US"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_US2.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 52,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 7
+  },
+  {
+   "id": "epgshare-uy1",
+   "name": "Uruguay listings",
+   "countries": [
+    "UY"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_UY1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "epgshare-vn1",
+   "name": "Vietnam listings",
+   "countries": [
+    "VN"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_VN1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-za1",
+   "name": "South Africa listings",
+   "countries": [
+    "ZA"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_ZA1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 51,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "epgshare-us-locals1",
+   "name": "US local stations",
+   "countries": [
+    "US"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_US_LOCALS1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 60,
+   "note": "Large download. Best for wired or fast connections.",
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 56
+  },
+  {
+   "id": "epgshare-us-sports1",
+   "name": "US sports channels",
+   "countries": [
+    "US"
+   ],
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_US_SPORTS1.xml.gz",
+   "homepage": "https://epgshare01.online/",
+   "priority": 65,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-us",
+   "name": "Pluto TV (United States)",
+   "countries": [
+    "US"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/us.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-gb",
+   "name": "Pluto TV (United Kingdom)",
+   "countries": [
+    "GB"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/gb.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-ca",
+   "name": "Pluto TV (Canada)",
+   "countries": [
+    "CA"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/ca.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-de",
+   "name": "Pluto TV (Germany)",
+   "countries": [
+    "DE"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/de.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-fr",
+   "name": "Pluto TV (France)",
+   "countries": [
+    "FR"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/fr.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-es",
+   "name": "Pluto TV (Spain)",
+   "countries": [
+    "ES"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/es.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-it",
+   "name": "Pluto TV (Italy)",
+   "countries": [
+    "IT"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/it.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-mx",
+   "name": "Pluto TV (Mexico)",
+   "countries": [
+    "MX"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/mx.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-br",
+   "name": "Pluto TV (Brazil)",
+   "countries": [
+    "BR"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/br.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-dk",
+   "name": "Pluto TV (Denmark)",
+   "countries": [
+    "DK"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/dk.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-no",
+   "name": "Pluto TV (Norway)",
+   "countries": [
+    "NO"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/no.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-se",
+   "name": "Pluto TV (Sweden)",
+   "countries": [
+    "SE"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/se.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-ar",
+   "name": "Pluto TV (Argentina)",
+   "countries": [
+    "AR"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/ar.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plutotv-cl",
+   "name": "Pluto TV (Chile)",
+   "countries": [
+    "CL"
+   ],
+   "url": "https://i.mjh.nz/PlutoTV/cl.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-us",
+   "name": "Samsung TV Plus (United States)",
+   "countries": [
+    "US"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/us.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 3
+  },
+  {
+   "id": "mjh-samsungtvplus-gb",
+   "name": "Samsung TV Plus (United Kingdom)",
+   "countries": [
+    "GB"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/gb.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-ca",
+   "name": "Samsung TV Plus (Canada)",
+   "countries": [
+    "CA"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/ca.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-au",
+   "name": "Samsung TV Plus (Australia)",
+   "countries": [
+    "AU"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/au.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-nz",
+   "name": "Samsung TV Plus (New Zealand)",
+   "countries": [
+    "NZ"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/nz.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-de",
+   "name": "Samsung TV Plus (Germany)",
+   "countries": [
+    "DE"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/de.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "mjh-samsungtvplus-fr",
+   "name": "Samsung TV Plus (France)",
+   "countries": [
+    "FR"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/fr.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-es",
+   "name": "Samsung TV Plus (Spain)",
+   "countries": [
+    "ES"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/es.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-it",
+   "name": "Samsung TV Plus (Italy)",
+   "countries": [
+    "IT"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/it.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-in",
+   "name": "Samsung TV Plus (India)",
+   "countries": [
+    "IN"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/in.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-ch",
+   "name": "Samsung TV Plus (Switzerland)",
+   "countries": [
+    "CH"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/ch.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-at",
+   "name": "Samsung TV Plus (Austria)",
+   "countries": [
+    "AT"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/at.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-samsungtvplus-kr",
+   "name": "Samsung TV Plus (South Korea)",
+   "countries": [
+    "KR"
+   ],
+   "url": "https://i.mjh.nz/SamsungTVPlus/kr.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plex-us",
+   "name": "Plex (United States)",
+   "countries": [
+    "US"
+   ],
+   "url": "https://i.mjh.nz/Plex/us.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 2
+  },
+  {
+   "id": "mjh-plex-gb",
+   "name": "Plex (United Kingdom)",
+   "countries": [
+    "GB"
+   ],
+   "url": "https://i.mjh.nz/Plex/gb.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plex-ca",
+   "name": "Plex (Canada)",
+   "countries": [
+    "CA"
+   ],
+   "url": "https://i.mjh.nz/Plex/ca.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plex-au",
+   "name": "Plex (Australia)",
+   "countries": [
+    "AU"
+   ],
+   "url": "https://i.mjh.nz/Plex/au.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plex-nz",
+   "name": "Plex (New Zealand)",
+   "countries": [
+    "NZ"
+   ],
+   "url": "https://i.mjh.nz/Plex/nz.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plex-mx",
+   "name": "Plex (Mexico)",
+   "countries": [
+    "MX"
+   ],
+   "url": "https://i.mjh.nz/Plex/mx.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plex-es",
+   "name": "Plex (Spain)",
+   "countries": [
+    "ES"
+   ],
+   "url": "https://i.mjh.nz/Plex/es.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  },
+  {
+   "id": "mjh-plex-fr",
+   "name": "Plex (France)",
+   "countries": [
+    "FR"
+   ],
+   "url": "https://i.mjh.nz/Plex/fr.xml.gz",
+   "homepage": "https://i.mjh.nz/",
+   "priority": 80,
+   "rights": "UNSTATED",
+   "updateHours": 24,
+   "sizeMb": 1
+  }
+ ]
+}

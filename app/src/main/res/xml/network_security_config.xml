@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Viewers supply their own server addresses, and many providers offer only HTTP. KLIQ TV's own
+     requests all use HTTPS, and the playlist screen says when an address is not encrypted. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

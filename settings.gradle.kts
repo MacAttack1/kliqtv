@@ -8,11 +8,11 @@ dependencyResolutionManagement {
             content {
                 includeGroupByRegex("androidx.*")
                 includeGroupByRegex("com\\.android.*")
-                includeGroupByRegex("com\\.google\\.(android|testing).*")
+                includeGroupByRegex("com\\.google\\.(android|firebase|testing).*")
             }
         }
         mavenCentral()
     }
 }
 rootProject.name = "KLIQ-TV"
-include(":core")
+include(":core", ":app")

@@ -27,7 +27,10 @@ data class RegistrySource(
     /** Rough compressed size, so the app can warn before a big download on a small device. */
     val sizeMb: Int? = null,
     val note: String? = null,
-)
+) {
+    /** General listings for a country. Specialist and very large files are offered but not preselected. */
+    val recommended: Boolean get() = priority < 60
+}
 
 /**
  * The list of known guide sources. A copy ships in the app and a newer one can be fetched, so a dead

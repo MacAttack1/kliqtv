@@ -1,0 +1,101 @@
+package tv.kliq.app.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+enum class ThemeMode { DARK, LIGHT, SYSTEM }
+enum class Accent { AMBER, TIDE, IRIS, CORAL, SKY }
+enum class LiveLayout { LIST, GUIDE }
+enum class StartScreen { HOME, LIVE, LAST_CHANNEL }
+enum class AspectMode { FIT, FILL, ZOOM }
+enum class BufferMode { LOW_DELAY, BALANCED, STABLE }
+enum class LogoSize { SMALL, MEDIUM, LARGE }
+enum class HomeSection { CONTINUE, FAVORITES, RECENT, CATEGORIES, ADDED, PLAYLISTS }
+
+data class Settings(
+    val onboarded: Boolean = false,
+    val theme: ThemeMode = ThemeMode.DARK,
+    val accent: Accent = Accent.AMBER,
+    val countries: Set<String> = emptySet(),
+    val liveLayout: LiveLayout = LiveLayout.LIST,
+    val startScreen: StartScreen = StartScreen.HOME,
+    val aspect: AspectMode = AspectMode.FIT,
+    val buffer: BufferMode = BufferMode.BALANCED,
+    val audioLanguage: String? = null,
+    val subtitleLanguage: String? = null,
+    val subtitlesOn: Boolean = false,
+    val logoSize: LogoSize = LogoSize.MEDIUM,
+    val guideHours: Int = 24,
+    val refreshOnWifiOnly: Boolean = false,
+    val lastChannel: Long? = null,
+    val lastFilter: String = "all",
+    val hiddenFilters: Set<String> = emptySet(),
+    val favoriteFilters: Set<String> = emptySet(),
+    val homeSections: List<HomeSection> = HomeSection.entries,
+    val pictureInPicture: Boolean = true,
+)
+
+private val Context.settingsStore by preferencesDataStore("settings")
+
+class SettingsStore(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.applicationContext.settingsStore)
+
+    val settings: Flow<Settings> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map(::read).distinctUntilChanged()
+
+    suspend fun current(): Settings = settings.first()
+
+    suspend fun update(change: (Settings) -> Settings) {
+        store.edit { p ->
+            val s = change(read(p))
+            p[ONBOARDED] = s.onboarded; p[THEME] = s.theme.name; p[ACCENT] = s.accent.name; p[COUNTRIES] = s.countries
+            p[LAYOUT] = s.liveLayout.name; p[START] = s.startScreen.name; p[ASPECT] = s.aspect.name; p[BUFFER] = s.buffer.name
+            p.setOrRemove(AUDIO, s.audioLanguage); p.setOrRemove(SUBTITLE, s.subtitleLanguage); p[SUBTITLES_ON] = s.subtitlesOn
+            p[LOGO] = s.logoSize.name; p[GUIDE_HOURS] = s.guideHours; p[WIFI] = s.refreshOnWifiOnly; p.setOrRemove(LAST_CHANNEL, s.lastChannel)
+            p[LAST_FILTER] = s.lastFilter; p[HIDDEN_FILTERS] = s.hiddenFilters; p[FAVORITE_FILTERS] = s.favoriteFilters
+            p[HOME] = s.homeSections.joinToString(",") { it.name }; p[PIP] = s.pictureInPicture
+        }
+    }
+
+    private fun read(p: Preferences): Settings {
+        val d = Settings()
+        return Settings(
+            onboarded = p[ONBOARDED] ?: d.onboarded, theme = p[THEME].enum(d.theme), accent = p[ACCENT].enum(d.accent), countries = p[COUNTRIES] ?: d.countries,
+            liveLayout = p[LAYOUT].enum(d.liveLayout), startScreen = p[START].enum(d.startScreen), aspect = p[ASPECT].enum(d.aspect), buffer = p[BUFFER].enum(d.buffer),
+            audioLanguage = p[AUDIO], subtitleLanguage = p[SUBTITLE], subtitlesOn = p[SUBTITLES_ON] ?: d.subtitlesOn, logoSize = p[LOGO].enum(d.logoSize),
+            guideHours = p[GUIDE_HOURS] ?: d.guideHours, refreshOnWifiOnly = p[WIFI] ?: d.refreshOnWifiOnly, lastChannel = p[LAST_CHANNEL], lastFilter = p[LAST_FILTER] ?: d.lastFilter,
+            hiddenFilters = p[HIDDEN_FILTERS] ?: d.hiddenFilters, favoriteFilters = p[FAVORITE_FILTERS] ?: d.favoriteFilters,
+            homeSections = p[HOME]?.split(',')?.mapNotNull { n -> HomeSection.entries.find { it.name == n } } ?: d.homeSections,
+            pictureInPicture = p[PIP] ?: d.pictureInPicture,
+        )
+    }
+
+    private inline fun <reified T : Enum<T>> String?.enum(default: T): T = this?.let { n -> enumValues<T>().find { it.name == n } } ?: default
+    private fun <T> androidx.datastore.preferences.core.MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) { if (value == null) remove(key) else this[key] = value }
+
+    private companion object {
+        val ONBOARDED = booleanPreferencesKey("onboarded"); val THEME = stringPreferencesKey("theme"); val ACCENT = stringPreferencesKey("accent")
+        val COUNTRIES = stringSetPreferencesKey("countries"); val LAYOUT = stringPreferencesKey("live_layout"); val START = stringPreferencesKey("start_screen")
+        val ASPECT = stringPreferencesKey("aspect"); val BUFFER = stringPreferencesKey("buffer"); val AUDIO = stringPreferencesKey("audio_language")
+        val SUBTITLE = stringPreferencesKey("subtitle_language"); val SUBTITLES_ON = booleanPreferencesKey("subtitles_on"); val LOGO = stringPreferencesKey("logo_size")
+        val GUIDE_HOURS = intPreferencesKey("guide_hours"); val WIFI = booleanPreferencesKey("refresh_wifi_only"); val LAST_CHANNEL = longPreferencesKey("last_channel")
+        val LAST_FILTER = stringPreferencesKey("last_filter"); val HIDDEN_FILTERS = stringSetPreferencesKey("hidden_filters"); val FAVORITE_FILTERS = stringSetPreferencesKey("favorite_filters")
+        val HOME = stringPreferencesKey("home_sections"); val PIP = booleanPreferencesKey("pip")
+    }
+}

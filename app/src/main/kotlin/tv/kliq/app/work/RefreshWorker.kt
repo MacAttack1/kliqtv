@@ -1,0 +1,52 @@
+package tv.kliq.app.work
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
+import tv.kliq.app.KliqApplication
+
+/** Refreshes whatever is due. One source failing does not stop the others. */
+class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val graph = (applicationContext as KliqApplication).graph
+        val force = inputData.getBoolean(FORCE, false)
+        guarded { graph.registry.update() }
+        val lists = if (force) graph.playlists.enabledRemote() else graph.playlists.due()
+        for (playlist in lists) guarded { graph.playlists.refresh(playlist.id) }
+        if (lists.isNotEmpty() || force) guarded { graph.epg.onChannelsChanged() }
+        for (source in if (force) graph.epg.enabledSources() else graph.epg.due()) guarded { graph.epg.refresh(source.id) }
+        guarded { graph.epg.cleanUp() }
+        return Result.success()
+    }
+
+    private suspend fun guarded(block: suspend () -> Unit) = try { block() } catch (e: CancellationException) { throw e } catch (_: Exception) { /* recorded on the playlist or source */ }
+
+    companion object {
+        private const val PERIODIC = "refresh"
+        private const val NOW = "refresh-now"
+        private const val FORCE = "force"
+
+        /** Checks every six hours. Each playlist and source keeps its own interval within that. */
+        fun schedule(context: Context, wifiOnly: Boolean) {
+            val request = PeriodicWorkRequestBuilder<RefreshWorker>(6, TimeUnit.HOURS, 1, TimeUnit.HOURS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).setRequiresStorageNotLow(true).build()).build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
+        }
+
+        fun runNow(context: Context, force: Boolean = false) {
+            val request = OneTimeWorkRequestBuilder<RefreshWorker>().setInputData(androidx.work.workDataOf(FORCE to force))
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(NOW, if (force) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, request)
+        }
+    }
+}
