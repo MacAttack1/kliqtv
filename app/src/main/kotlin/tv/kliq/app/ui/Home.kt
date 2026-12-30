@@ -65,9 +65,10 @@ suspend fun AppModel.withGuide(rows: List<ChannelRow>): List<ChannelNow> {
     return rows.map { ChannelNow(it, it.epgChannelId?.let(guide::get) ?: NowNext(null, null)) }
 }
 
-fun homeSectionName(s: HomeSection) = when (s) { HomeSection.CONTINUE -> "Continue watching"; HomeSection.FAVORITES -> "Favorites"; HomeSection.RECENT -> "Recently watched"; HomeSection.CATEGORIES -> "Browse"; HomeSection.ADDED -> "New in your playlists"; HomeSection.PLAYLISTS -> "Your playlists" }
+fun homeSectionName(s: HomeSection) = when (s) { HomeSection.CONTINUE -> "Continue watching"; HomeSection.FAVORITES -> "Favorites"; HomeSection.RECENT -> "Recently watched"; HomeSection.ON_NOW -> "On now"; HomeSection.CATEGORIES -> "Browse"; HomeSection.ADDED -> "New in your playlists"; HomeSection.PLAYLISTS -> "Your playlists" }
 
 private const val HOME_ROW = 20
+private const val ON_NOW_POOL = 80
 
 @Composable
 fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
@@ -78,7 +79,9 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
         val c = app.graph.channels
         suspend fun row(f: ChannelFilter, n: Int = HOME_ROW) = app.withGuide(c.rows(c.ids(f, n).asList()))
         val recent = row(ChannelFilter.Recent, HOME_ROW + 1)
-        data = HomeData(mapOf(HomeSection.CONTINUE to recent.take(1), HomeSection.RECENT to recent.drop(1), HomeSection.FAVORITES to row(ChannelFilter.Favorites), HomeSection.ADDED to row(ChannelFilter.Added)), lists)
+        // Something to watch from the first minute, before there is any history. Without a guide it is simply the first channels.
+        val first = row(ChannelFilter.All, ON_NOW_POOL); val listed = first.filter { it.guide.now != null }
+        data = HomeData(mapOf(HomeSection.ON_NOW to (listed.ifEmpty { first }).take(HOME_ROW), HomeSection.CONTINUE to recent.take(1), HomeSection.RECENT to recent.drop(1), HomeSection.FAVORITES to row(ChannelFilter.Favorites), HomeSection.ADDED to row(ChannelFilter.Added)), lists)
     }
     val d = data ?: return Box(Modifier.fillMaxSize())
     if (d.playlists.isEmpty()) { NoChannels(app, entry); return }
@@ -93,7 +96,7 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
                         if (list.isNotEmpty()) item(key = section) { HomeRow(homeSectionName(section), side) { item(key = "all") { KChip("All channels", false, { app.browse(ChannelFilter.All) }) }; items(list, key = { it.category }) { KChip(categoryName(it.category), false, { app.browse(ChannelFilter.Standard(it.category)) }) } } } }
                     // With one playlist this row would repeat what Live TV already shows.
                     HomeSection.PLAYLISTS -> if (d.playlists.size > 1) item(key = section) { HomeRow(homeSectionName(section), side) { items(d.playlists, key = { it.id }) { PlaylistCard(it) { app.browse(ChannelFilter.Playlist(it.id)) } } } }
-                    else -> { val list = d.rows.getValue(section); if (list.isNotEmpty()) item(key = section) { HomeRow(homeSectionName(section), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "${section.name}:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
+                    else -> { val list = d.rows.getValue(section); if (list.isNotEmpty()) item(key = section) { HomeRow(if (section == HomeSection.ON_NOW && list.none { it.guide.now != null }) "Your channels" else homeSectionName(section), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "${section.name}:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
                 }
             }
         }
@@ -126,7 +129,7 @@ private fun ContinueCard(app: AppModel, item: ChannelNow, modifier: Modifier, on
 @Composable
 fun ChannelCard(item: ChannelNow, at: Long, memo: String, onLong: () -> Unit, modifier: Modifier = Modifier.width(if (Kliq.form.isTv) 184.dp else 156.dp), onClick: () -> Unit) {
     val now = item.guide.now
-    KSurface(onClick, modifier, memo = memo, onLongClick = onLong, color = Kliq.colors.surface, tick = false) {
+    KSurface(onClick, modifier, memo = memo, outline = true, onLongClick = onLong, color = Kliq.colors.surface, tick = false) {
         Column(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(if (Kliq.form.isTv) 92.dp else 80.dp).background(LogoPlate), Alignment.Center) { ChannelLogo(item.channel.logo, item.channel.name, 56.dp) }
             Column(Modifier.padding(Space.m, Space.s)) {

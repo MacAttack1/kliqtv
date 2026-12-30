@@ -55,7 +55,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.android.awaitFrame
+import tv.kliq.app.ui.util.awaitFrame
 import kotlinx.coroutines.delay
 import tv.kliq.app.data.AspectMode
 import tv.kliq.app.data.Settings
@@ -126,6 +126,7 @@ fun FullscreenPlayer(model: LiveModel, engine: PlaybackEngine, settings: Setting
         val base = remember { FocusRequester() }; val first = remember { FocusRequester() }; val listFocus = remember { FocusRequester() }
         val channel = model.playing
 
+        androidx.activity.compose.BackHandler(controls || list) { controls = false; list = false }
         LaunchedEffect(channel?.id) { banner = true; delay(BANNER_TIME); banner = false }
         LaunchedEffect(controls, activity, panel) { if (controls && panel == null) { delay(CONTROLS_TIME); controls = false } }
         if (tv) LaunchedEffect(controls, list) { awaitFrame(); runCatching { if (list) listFocus.requestFocus() else if (controls) first.requestFocus() else base.requestFocus() } }
@@ -133,6 +134,8 @@ fun FullscreenPlayer(model: LiveModel, engine: PlaybackEngine, settings: Setting
         Box(
             Modifier.fillMaxSize().testTag("fullscreen").onPreviewKeyEvent { activity++; false }
                 .then(if (tv) Modifier.focusRequester(base).onKeyEvent { e ->
+                    // Handled here because Compose would otherwise spend Back on moving focus outwards.
+                    if (e.key == Key.Back) { if (e.type == KeyEventType.KeyUp) { if (controls || list) { controls = false; list = false } else onExit() }; return@onKeyEvent true }
                     if (controls || list) return@onKeyEvent false
                     val down = e.type == KeyEventType.KeyDown
                     when (e.key) {

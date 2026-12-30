@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +58,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -81,7 +83,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.android.awaitFrame
+import tv.kliq.app.ui.util.awaitFrame
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Shapes
 import tv.kliq.app.ui.theme.Space
@@ -97,7 +99,7 @@ val mutedColor: Color @Composable get() = LocalMutedColor.current.takeIf { it !=
 @Composable
 fun KSurface(
     onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, selected: Boolean = false, enabled: Boolean = true,
-    shape: Shape = Shapes.medium, color: Color = Color.Transparent, contentColor: Color = Kliq.colors.text, tick: Boolean = true, role: Role = Role.Button, forceFocused: Boolean = false, memo: String? = null, content: @Composable BoxScope.() -> Unit,
+    shape: Shape = Shapes.medium, color: Color = Color.Transparent, contentColor: Color = Kliq.colors.text, tick: Boolean = true, role: Role = Role.Button, forceFocused: Boolean = false, memo: String? = null, outline: Boolean = false, content: @Composable BoxScope.() -> Unit,
 ) {
     val c = Kliq.colors
     val source = remember { MutableInteractionSource() }
@@ -107,10 +109,10 @@ fun KSurface(
     CompositionLocalProvider(LocalContentColor provides foreground, LocalMutedColor provides if (focused) c.onFocusMuted else if (color == c.accent) c.onAccent else c.muted) {
         Box(
             modifier.focusMemo(memo).clip(shape).background(fill)
-                .drawWithContent { drawContent(); if (tick && (focused || selected)) tick(c.accent) }
+                .drawWithContent { drawContent(); if (tick && (focused || selected)) tick(c.accent); if (outline && focused) drawOutline(shape.createOutline(size, layoutDirection, this), c.focus, style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx())) }
                 .semantics { this.role = role; if (selected) this.selected = true }
                 .then(if (onLongClick != null) Modifier.onPreviewKeyEvent { if (it.key == Key.Menu && it.type == KeyEventType.KeyUp) { onLongClick(); true } else false } else Modifier)
-                .combinedClickable(source, androidx.compose.material3.ripple(), enabled = enabled, onLongClick = onLongClick, onClick = onClick),
+                .combinedClickable(source, if (Kliq.form.isTv) null else androidx.compose.material3.ripple(), enabled = enabled, onLongClick = onLongClick, onClick = onClick),
             content = content,
         )
     }
@@ -312,7 +314,8 @@ fun KliqMark(size: Dp, modifier: Modifier = Modifier) {
 fun Wordmark(modifier: Modifier = Modifier, height: Dp = 28.dp) {
     val size = with(androidx.compose.ui.platform.LocalDensity.current) { (height * (0.9f / 0.686f)).toSp() }
     Row(modifier.clearAndSetSemantics { contentDescription = "KLIQ TV" }) {
-        KliqMark(height, Modifier.alignBy { (it.measuredHeight * 0.95f).toInt() })
+        // The mark carries its own side bearing. Pull it back so the bar lines up with text below.
+        KliqMark(height, Modifier.offset(x = height * -0.1f).alignBy { (it.measuredHeight * 0.95f).toInt() })
         Text("LIQ TV", Modifier.alignByBaseline(), style = Kliq.type.display.copy(fontSize = size, lineHeight = size), maxLines = 1, softWrap = false)
     }
 }

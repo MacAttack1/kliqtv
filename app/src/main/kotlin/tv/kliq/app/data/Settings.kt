@@ -25,7 +25,7 @@ enum class StartScreen { HOME, LIVE, LAST_CHANNEL }
 enum class AspectMode { FIT, FILL, ZOOM }
 enum class BufferMode { LOW_DELAY, BALANCED, STABLE }
 enum class LogoSize { SMALL, MEDIUM, LARGE }
-enum class HomeSection { CONTINUE, FAVORITES, RECENT, CATEGORIES, ADDED, PLAYLISTS }
+enum class HomeSection { CONTINUE, FAVORITES, RECENT, ON_NOW, CATEGORIES, ADDED, PLAYLISTS }
 
 data class Settings(
     val onboarded: Boolean = false,

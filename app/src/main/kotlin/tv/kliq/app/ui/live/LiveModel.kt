@@ -153,7 +153,7 @@ class LiveModel(private val graph: AppGraph, private val scope: CoroutineScope, 
         if (!next.contentEquals(ids)) {
             ids = next
             cursor = (anchor?.let { id -> next.indexOf(id).takeIf { it >= 0 } } ?: cursor).coerceIn(0, maxOf(0, next.lastIndex))
-            pages.keys.filter { it * PAGE >= next.size }.forEach(pages::remove)
+            pages.keys.filter { it * PAGE >= next.size }.forEach { pages.remove(it); recentPages.remove(it) }
         }
         invalidate()
         playing?.let { p -> playing = graph.channels.row(p.id); if (playing == null) stop() else refreshPlayingGuide() }
@@ -163,8 +163,11 @@ class LiveModel(private val graph: AppGraph, private val scope: CoroutineScope, 
         if (new == filter) return
         filter = new
         scope.launch {
+            val next = graph.channels.ids(new)
+            if (filter != new) return@launch
+            // One step, with no suspension inside, so a row can never be drawn from the previous list.
             generation++; loading.clear(); stale.clear(); pages.clear(); recentPages.clear()
-            ids = graph.channels.ids(new)
+            ids = next
             cursor = playing?.let { p -> ids.indexOf(p.id).takeIf { it >= 0 } } ?: 0
             graph.settings.update { it.copy(lastFilter = new.key) }
         }

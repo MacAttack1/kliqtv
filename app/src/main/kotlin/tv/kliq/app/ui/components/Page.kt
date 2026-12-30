@@ -38,7 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.android.awaitFrame
+import tv.kliq.app.ui.util.awaitFrame
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 
@@ -64,7 +64,7 @@ fun FocusScope(entry: FocusRequester = remember { FocusRequester() }, modifier: 
         if (Kliq.form.isTv) LaunchedEffect(Unit) {
             // Give a remembered control a few frames to come back before falling back to the first.
             repeat(if (memory.pending) 6 else 1) { awaitFrame() }
-            if (memory.pending || memory.last == null) { memory.pending = false; repeat(20) { if (runCatching { entry.requestFocus() }.getOrDefault(false)) return@LaunchedEffect; awaitFrame() } }
+            if (memory.pending || memory.last == null) { memory.pending = false; repeat(300) { if (runCatching { entry.requestFocus() }.getOrDefault(false)) return@LaunchedEffect; awaitFrame() } }
         }
     }
 }

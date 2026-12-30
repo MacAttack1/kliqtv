@@ -39,5 +39,8 @@ fun ago(at: Long?, now: Long = System.currentTimeMillis()): String = when {
     else -> DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString()
 }
 
-fun minutesLeft(end: Long, now: Long): String { val m = ((end - now + 59_999) / 60_000).coerceAtLeast(0); return if (m >= 60) "${m / 60} h ${m % 60} min left" else "$m min left" }
+fun minutesLeft(end: Long, now: Long): String { val m = ((end - now + 59_999) / 60_000).coerceAtLeast(0); return if (m >= 60 && m % 60 == 0L) "${m / 60} h left" else if (m >= 60) "${m / 60} h ${m % 60} min left" else "$m min left" }
 fun count(n: Int, one: String, many: String = one + "s"): String = "%,d %s".format(n, if (n == 1) one else many)
+
+/** Waits for the next Compose frame, by which time newly shown content has been laid out. */
+suspend fun awaitFrame() { androidx.compose.runtime.withFrameNanos { } }

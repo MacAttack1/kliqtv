@@ -32,7 +32,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.android.awaitFrame
+import tv.kliq.app.ui.util.awaitFrame
 import tv.kliq.app.data.ChannelFilter
 import tv.kliq.app.data.Settings
 import tv.kliq.app.ui.components.KChip

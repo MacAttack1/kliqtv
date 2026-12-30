@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.android.awaitFrame
+import tv.kliq.app.ui.util.awaitFrame
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.kliq.app.CrashLog

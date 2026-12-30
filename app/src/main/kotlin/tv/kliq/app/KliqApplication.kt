@@ -52,7 +52,7 @@ open class AppGraph(val context: Context) {
     val player by lazy { PlaybackEngine(context, http, scope) { id, seconds -> scope.launch { channels.recordWatch(id, seconds) } } }
 }
 
-class KliqApplication : Application(), SingletonImageLoader.Factory {
+open class KliqApplication : Application(), SingletonImageLoader.Factory {
     lateinit var graph: AppGraph
 
     override fun onCreate() {

@@ -66,7 +66,7 @@ fun guideStatus(s: EpgSourceEntity, refreshing: Boolean, now: Long = System.curr
 fun LazyListScope.guidePicker(sources: List<RegistrySource>, chosen: Set<String>, onChange: (Set<String>) -> Unit) = items(sources, key = { "guide:${it.id}" }) { s ->
     val on = s.id in chosen
     KRow(s.name, { onChange(if (on) chosen - s.id else chosen + s.id) }, Modifier.semantics { role = Role.Checkbox; stateDescription = if (on) "Selected" else "Not selected" },
-        detail = listOfNotNull(java.net.URI(s.url).host, s.sizeMb?.takeIf { it >= 10 }?.let { "large download, about $it MB" }, s.note).joinToString(", ")) { KCheckMark(on) }
+        detail = listOfNotNull(java.net.URI(s.url).host, s.sizeMb?.takeIf { it >= 10 }?.let { "$it MB" }, s.note).joinToString(", ")) { KCheckMark(on) }
 }
 
 @Composable

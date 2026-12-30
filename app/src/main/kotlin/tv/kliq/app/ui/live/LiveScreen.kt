@@ -1,5 +1,6 @@
 package tv.kliq.app.ui.live
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.android.awaitFrame
+import tv.kliq.app.ui.util.awaitFrame
 import kotlinx.coroutines.delay
 import tv.kliq.app.data.LiveLayout
 import tv.kliq.app.data.Settings
@@ -152,7 +153,7 @@ private fun LayoutSwitch(model: LiveModel) = Row(horizontalArrangement = Arrange
 
 @Composable
 private fun Preview(app: AppModel, modifier: Modifier) = Box(modifier.clip(Shapes.medium)) {
-    if (app.live.playing == null) Box(Modifier.fillMaxSize().clip(Shapes.medium), Alignment.Center) { Text("Choose a channel to watch", style = Kliq.type.body, color = Kliq.colors.muted) }
+    if (app.live.playing == null) Box(Modifier.fillMaxSize().background(Kliq.colors.surface), Alignment.Center) { Text("Choose a channel to watch", style = Kliq.type.body, color = Kliq.colors.muted) }
     else VideoSlot(Modifier.fillMaxSize())
 }
 
@@ -161,7 +162,7 @@ private fun Preview(app: AppModel, modifier: Modifier) = Box(modifier.clip(Shape
 private fun FocusedInfo(app: AppModel, channel: ChannelRow?, programme: ProgrammeRow?, lines: Int) {
     if (channel == null) return
     val full by produceState<ProgrammeEntity?>(null, programme?.id) { value = null; if (programme != null) { delay(250); value = app.graph.channels.programme(programme.id) } }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padding(horizontal = Space.m), Arrangement.spacedBy(4.dp)) {
         Text(programme?.title ?: channel.name, style = Kliq.type.heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (programme != null) ProgrammeText(programme, full, app.live.now, channelName = channel.name, lines = lines)
         else Text(if (channel.epgChannelId == null) "No listings for this channel. Hold OK to match it to the guide." else "No listing for this time.", style = Kliq.type.body, color = Kliq.colors.muted)
