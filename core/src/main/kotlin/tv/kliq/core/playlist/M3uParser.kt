@@ -181,12 +181,12 @@ object M3uParser {
     /** Splits the Kodi-style `url|User-Agent=x&Referer=y` suffix. */
     private fun splitHeaders(line: String): Pair<String, Map<String, String>> {
         val bar = line.indexOf('|')
-        if (bar < 0) return line to emptyMap()
+        if (bar < 0) return line.replace(" ", "%20") to emptyMap()
         val headers = line.substring(bar + 1).split('&').mapNotNull {
             val eq = it.indexOf('=')
             if (eq <= 0) null else it.substring(0, eq).trim().lowercase() to decode(it.substring(eq + 1).trim())
         }.toMap()
-        return line.substring(0, bar).trim() to headers
+        return line.substring(0, bar).trim().replace(" ", "%20") to headers
     }
 
     private fun decode(value: String) = runCatching { java.net.URLDecoder.decode(value.replace("+", "%2B"), "UTF-8") }.getOrDefault(value)

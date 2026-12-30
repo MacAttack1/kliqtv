@@ -18,11 +18,11 @@ val versionPatch = 0
 
 android {
     namespace = "tv.kliq.app"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "tv.kliq.app"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = versionMajor * 10_000 + versionMinor * 100 + versionPatch
         versionName = "$versionMajor.$versionMinor.$versionPatch"

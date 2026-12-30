@@ -1,0 +1,109 @@
+package tv.kliq.app
+
+import android.net.Uri
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import tv.kliq.app.data.ChannelFilter
+import tv.kliq.app.data.PlaylistInput
+import tv.kliq.app.data.PlaylistSecret
+import tv.kliq.app.data.net.FriendlyException
+import tv.kliq.app.data.net.Problem
+
+@RunWith(AndroidJUnit4::class)
+class PlaylistImportTest {
+    private val rig = DataRig()
+    @After fun close() = rig.close()
+
+    private fun m3u(vararg names: String) = "#EXTM3U\n" + names.joinToString("\n") { "#EXTINF:-1 tvg-id=\"$it.us\" group-title=\"US | Sports\",$it\n${rig.url("/live/alice/s3cret/$it.ts")}" }
+    private suspend fun names(filter: ChannelFilter = ChannelFilter.All) = rig.channels.rows(rig.channels.ids(filter).toList()).map { it.name }
+    private fun problem(block: suspend () -> Unit) = runBlocking { try { block(); null } catch (e: FriendlyException) { e.problem } }
+    private fun dump() = rig.db.openHelper.readableDatabase.query("SELECT name || url || COALESCE(logo,'') FROM channels").use { c -> buildString { while (c.moveToNext()) append(c.getString(0)) } }
+
+    @Test fun `imports and keeps every customization through a refresh`() = runBlocking<Unit> {
+        rig.serve("/list", m3u("ESPN", "CNN", "FOX"))
+        val p = rig.playlists.add(PlaylistInput.Url("Home", rig.url("/list")))
+        assertEquals(listOf("ESPN", "CNN", "FOX"), names()); assertEquals(3, p.channelCount)
+        val ids = rig.channels.ids(ChannelFilter.All)
+        rig.channels.setFavorite(ids[1], true); rig.channels.savePrefs(rig.channels.prefs(ids[2]).copy(customName = "My Fox", customPosition = -1)); rig.channels.setHidden(ids[0], true)
+        val group = rig.channels.createGroup("Mine"); rig.channels.setInGroup(group, ids[1], true)
+
+        rig.now += 86_400_000; rig.serve("/list", m3u("ABC", "CNN", "FOX", "ESPN")); rig.playlists.refresh(p.id)
+        assertEquals("ids are stable", ids.toSet(), rig.channels.ids(ChannelFilter.All).toSet().intersect(ids.toSet()) + ids[0])
+        assertEquals(listOf("My Fox", "ABC", "CNN"), names()); assertEquals(listOf("CNN"), names(ChannelFilter.Favorites)); assertEquals(listOf("ESPN"), names(ChannelFilter.Hidden))
+        assertEquals(listOf("CNN"), names(ChannelFilter.Custom(group))); assertEquals(listOf("ABC"), names(ChannelFilter.Added))
+
+        // CNN disappears for a day and comes back with its favorite intact.
+        rig.serve("/list", m3u("ABC", "FOX")); rig.playlists.refresh(p.id); assertEquals(emptyList<String>(), names(ChannelFilter.Favorites))
+        rig.serve("/list", m3u("ABC", "CNN", "FOX")); rig.playlists.refresh(p.id); assertEquals(listOf("CNN"), names(ChannelFilter.Favorites))
+    }
+
+    @Test fun `a failed refresh keeps the channels and explains itself`() = runBlocking<Unit> {
+        rig.serve("/list", m3u("ESPN")); val p = rig.playlists.add(PlaylistInput.Url("Home", rig.url("/list")))
+        rig.routes["/list"] = { MockResponse(code = 503) }
+        assertEquals(Problem.SERVER, problem { rig.playlists.refresh(p.id) })
+        assertEquals(listOf("ESPN"), names()); assertEquals(Problem.SERVER.message, rig.playlists.playlists.first().single().lastError)
+        rig.serve("/list", "<!DOCTYPE html><html>"); assertEquals(Problem.NOT_A_PLAYLIST, problem { rig.playlists.refresh(p.id) }); assertEquals(listOf("ESPN"), names())
+        rig.serve("/list", "#EXTM3U\n"); assertEquals(Problem.EMPTY, problem { rig.playlists.refresh(p.id) }); assertEquals(listOf("ESPN"), names())
+    }
+
+    @Test fun `a playlist that cannot load is not added`() = runBlocking<Unit> {
+        assertEquals(Problem.NOT_FOUND, problem { rig.playlists.add(PlaylistInput.Url("x", rig.url("/none"))) })
+        rig.routes["/auth"] = { MockResponse(code = 403) }; assertEquals(Problem.LOGIN, problem { rig.playlists.add(PlaylistInput.Url("x", rig.url("/auth"))) })
+        assertEquals(Problem.HOST_NOT_FOUND, problem { rig.playlists.add(PlaylistInput.Url("x", "nonsense")) })
+        assertTrue(rig.playlists.playlists.first().isEmpty())
+    }
+
+    @Test fun `account details never reach the channel table`() = runBlocking<Unit> {
+        rig.serve("/get.php", m3u("ESPN"), gzip = true)
+        rig.playlists.add(PlaylistInput.Url("", rig.url("/get.php?username=alice&password=s3cret")))
+        assertFalse(dump(), "s3cret" in dump()); assertFalse("alice" in dump())
+        val raw = rig.db.playlists().all().single(); assertFalse("s3cret" in String(raw.secret, Charsets.ISO_8859_1))
+        assertEquals(rig.url("/live/alice/s3cret/ESPN.ts"), rig.playlists.stream(rig.channels.ids(ChannelFilter.All)[0])!!.url)
+    }
+
+    @Test fun `imports Xtream and builds both stream formats`() = runBlocking<Unit> {
+        rig.serve("/player_api.php", """{"user_info":{"auth":1,"status":"Active","exp_date":"1999999999","max_connections":"1"}}""")
+        rig.serve("/player_api.php?get_live_categories", """[{"category_id":"1","category_name":"UK | News"}]""")
+        rig.serve("/player_api.php?get_live_streams", """[{"num":1,"name":"Sky News","stream_type":"live","stream_id":77,"epg_channel_id":"SkyNews.uk","category_id":"1"}]""")
+        val p = rig.playlists.add(PlaylistInput.Xtream("TV", rig.url("/"), "alice", "s3cret"))
+        assertEquals(1_999_999_999_000L, p.expiresAt); assertEquals(listOf("Sky News"), names(ChannelFilter.InCountry("GB"))); assertFalse("s3cret" in dump())
+        val s = rig.playlists.stream(rig.channels.ids(ChannelFilter.All)[0])!!
+        assertEquals(rig.url("/live/alice/s3cret/77.ts"), s.url); assertEquals(rig.url("/live/alice/s3cret/77.m3u8"), s.alternateUrl)
+        assertEquals("provider guide is registered", 1, rig.epg.sources.first().size)
+        rig.serve("/player_api.php", """{"user_info":{"auth":0}}"""); assertEquals(Problem.LOGIN, problem { rig.playlists.refresh(p.id) })
+        rig.serve("/player_api.php", """{"user_info":{"auth":1,"status":"Expired"}}"""); assertEquals(Problem.EXPIRED, problem { rig.playlists.refresh(p.id) })
+    }
+
+    @Test fun `imports a file and works without the original`() = runBlocking<Unit> {
+        val f = File(rig.context.cacheDir, "a.m3u").apply { writeText(m3u("ESPN")) }
+        val p = rig.playlists.add(PlaylistInput.LocalFile("File", Uri.fromFile(f))); f.delete(); rig.playlists.refresh(p.id); assertEquals(listOf("ESPN"), names())
+        assertTrue(rig.playlists.due().isEmpty()); rig.playlists.delete(p.id); assertEquals(0, File(rig.context.filesDir, "playlists").listFiles().orEmpty().size)
+    }
+
+    @Test fun `several playlists stay separate, and disabling hides channels`() = runBlocking<Unit> {
+        rig.serve("/a", m3u("ESPN")); rig.serve("/b", m3u("ESPN", "BBC"))
+        val a = rig.playlists.add(PlaylistInput.Url("A", rig.url("/a"))); val b = rig.playlists.add(PlaylistInput.Url("B", rig.url("/b")))
+        assertEquals(listOf("ESPN", "ESPN", "BBC"), names()); assertEquals(listOf("ESPN", "BBC"), names(ChannelFilter.Playlist(b.id)))
+        rig.playlists.setEnabled(a.id, false); assertEquals(listOf("ESPN", "BBC"), names())
+        rig.playlists.edit(b.id, "Renamed", null); assertEquals("Renamed", rig.db.playlists().get(b.id)!!.name)
+        rig.serve("/c", m3u("CNN")); rig.playlists.edit(b.id, "", PlaylistSecret(rig.url("/c"))); assertEquals(listOf("CNN"), names())
+        rig.playlists.delete(b.id); assertEquals(emptyList<String>(), names())
+    }
+
+    @Test fun `ten thousand channels import, list and search quickly`() = runBlocking<Unit> {
+        rig.serve("/big", m3u(*Array(10_000) { "Channel $it" })); val t0 = System.nanoTime()
+        val p = rig.playlists.add(PlaylistInput.Url("Big", rig.url("/big"))); val t1 = System.nanoTime()
+        rig.playlists.refresh(p.id); val t2 = System.nanoTime()
+        val ids = rig.channels.ids(ChannelFilter.All); val t3 = System.nanoTime(); rig.channels.rows(ids.slice(5000..5059)); val t4 = System.nanoTime()
+        val hits = rig.channels.search("channel 77"); val t5 = System.nanoTime()
+        assertEquals(10_000, ids.size); assertTrue(hits.channels.any { it.name == "Channel 77" })
+        println("10k channels: import ${(t1 - t0) / 1_000_000} ms, refresh ${(t2 - t1) / 1_000_000} ms, ids ${(t3 - t2) / 1_000_000} ms, 60 rows ${(t4 - t3) / 1_000_000} ms, search ${(t5 - t4) / 1_000_000} ms")
+    }
+}
