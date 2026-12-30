@@ -92,7 +92,7 @@ class EpgRepository(
                 val entry = wanted[source.registryId]
                 if (entry == null) dao.deleteSource(source.id)
                 // Pick up a moved address or changed ranking from a newer registry.
-                else if (secrets.open(source.secret) != entry.url || source.priority != entry.priority) dao.updateSource(source.copy(secret = secrets.seal(entry.url), host = host(entry.url), priority = entry.priority, etag = null, lastModified = null, lastAttempt = null))
+                else if (secrets.open(source.secret) != entry.url || source.priority != entry.priority && source.priority != PREFERRED) dao.updateSource(source.copy(secret = secrets.seal(entry.url), host = host(entry.url), priority = if (source.priority == PREFERRED) PREFERRED else entry.priority, etag = null, lastModified = null, lastAttempt = null))
             }
             for (entry in wanted.values) if (current.none { it.registryId == entry.id }) dao.insertSource(
                 EpgSourceEntity(kind = SourceKind.REGISTRY, registryId = entry.id, name = entry.name, secret = secrets.seal(entry.url), host = host(entry.url), countries = entry.countries.joinToString(","), priority = entry.priority, intervalHours = entry.updateHours),
@@ -118,6 +118,11 @@ class EpgRepository(
 
     suspend fun remove(id: Long) { dao.deleteSource(id); rematch() }
     suspend fun setEnabled(id: Long, enabled: Boolean) { dao.setSourceEnabled(id, enabled); rematch(); if (enabled) runCatching { refresh(id) }.onFailure { if (it is CancellationException) throw it } }
+
+    suspend fun setInterval(id: Long, hours: Int) = dao.setInterval(id, hours)
+    suspend fun prefer(id: Long) { dao.setPriority(id, PREFERRED); rematch() }
+    /** The guide entry a channel is linked to, for display. */
+    suspend fun linked(channelId: Long): Pair<String, Boolean>? = dao.match(channelId)?.let { m -> dao.channelName(m.epgChannelId)?.let { it to (m.method == MatchMethod.MANUAL) } }
 
     suspend fun due(): List<EpgSourceEntity> = dao.sources().filter { it.enabled && clock() >= SourceHealth(it.lastSuccess, it.lastAttempt, it.failures).nextAttempt(it.intervalHours) }
     suspend fun enabledSources(): List<EpgSourceEntity> = dao.sources().filter { it.enabled }
@@ -301,6 +306,8 @@ class EpgRepository(
         private const val TAG = "KliqGuide"
         private const val BATCH = 400
         private const val HOUR = 3_600_000L
+        /** Set by hand, so registry updates leave it alone. */
+        const val PREFERRED = 1
         const val KEEP_PAST = 4 * HOUR
         const val KEEP_AHEAD = 72 * HOUR
         private const val MAX_OPEN = 6 * HOUR

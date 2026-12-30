@@ -106,12 +106,20 @@ class ChannelRepository(private val db: KliqDatabase, private val clock: () -> L
     suspend fun upcoming(epgChannel: Long, limit: Int = 8): List<ProgrammeEntity> = db.epg().upcoming(epgChannel, clock(), limit)
 
     suspend fun channel(id: Long): ChannelEntity? = dao.get(id)
+    suspend fun byNumber(number: Int): Long? = dao.byNumber(number)
     suspend fun row(id: Long): ChannelRow? = dao.rows(listOf(id)).firstOrNull()
     suspend fun prefs(id: Long): ChannelPrefsEntity = dao.prefs(id) ?: ChannelPrefsEntity(id)
     suspend fun savePrefs(prefs: ChannelPrefsEntity) = dao.savePrefs(prefs)
     suspend fun setFavorite(id: Long, favorite: Boolean) = dao.setFavorite(id, favorite)
     suspend fun setHidden(id: Long, hidden: Boolean) = dao.savePrefs(prefs(id).copy(hidden = hidden))
     suspend fun reorderFavorites(ids: List<Long>) = dao.reorderFavorites(ids)
+    suspend fun reorderGroup(group: Long, ids: List<Long>) = db.groups().reorder(group, ids)
+    /** Moves a channel within its playlist. Null puts it back where the playlist has it. */
+    suspend fun place(id: Long, top: Boolean?) {
+        val channel = dao.get(id) ?: return
+        val position = when (top) { null -> null; true -> (dao.firstPosition(channel.playlistId) ?: 0) - 1; false -> (dao.lastPosition(channel.playlistId) ?: 0) + 1 }
+        dao.savePrefs(prefs(id).copy(customPosition = position))
+    }
     suspend fun recordWatch(id: Long, seconds: Long) = dao.recordWatch(id, clock(), seconds)
     suspend fun clearHistory() = dao.clearHistory()
 

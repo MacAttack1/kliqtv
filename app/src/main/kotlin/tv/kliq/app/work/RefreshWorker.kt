@@ -46,7 +46,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             val request = OneTimeWorkRequestBuilder<RefreshWorker>().setInputData(androidx.work.workDataOf(FORCE to force))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(NOW, if (force) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, request)
+            WorkManager.getInstance(context).enqueueUniqueWork(NOW, if (force) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
     }
 }

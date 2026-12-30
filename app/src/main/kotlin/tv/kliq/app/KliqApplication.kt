@@ -57,6 +57,7 @@ class KliqApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         if (!::graph.isInitialized) graph = AppGraph(this)
         graph.scope.launch { if (graph.settings.current().onboarded) RefreshWorker.schedule(this@KliqApplication, graph.settings.current().refreshOnWifiOnly) }
     }

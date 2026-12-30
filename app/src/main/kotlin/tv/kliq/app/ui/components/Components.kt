@@ -97,7 +97,7 @@ val mutedColor: Color @Composable get() = LocalMutedColor.current.takeIf { it !=
 @Composable
 fun KSurface(
     onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, selected: Boolean = false, enabled: Boolean = true,
-    shape: Shape = Shapes.medium, color: Color = Color.Transparent, contentColor: Color = Kliq.colors.text, tick: Boolean = true, role: Role = Role.Button, forceFocused: Boolean = false, content: @Composable BoxScope.() -> Unit,
+    shape: Shape = Shapes.medium, color: Color = Color.Transparent, contentColor: Color = Kliq.colors.text, tick: Boolean = true, role: Role = Role.Button, forceFocused: Boolean = false, memo: String? = null, content: @Composable BoxScope.() -> Unit,
 ) {
     val c = Kliq.colors
     val source = remember { MutableInteractionSource() }
@@ -106,7 +106,7 @@ fun KSurface(
     val foreground = if (focused) c.onFocus else if (enabled) contentColor else c.muted
     CompositionLocalProvider(LocalContentColor provides foreground, LocalMutedColor provides if (focused) c.onFocusMuted else if (color == c.accent) c.onAccent else c.muted) {
         Box(
-            modifier.clip(shape).background(fill)
+            modifier.focusMemo(memo).clip(shape).background(fill)
                 .drawWithContent { drawContent(); if (tick && (focused || selected)) tick(c.accent) }
                 .semantics { this.role = role; if (selected) this.selected = true }
                 .then(if (onLongClick != null) Modifier.onPreviewKeyEvent { if (it.key == Key.Menu && it.type == KeyEventType.KeyUp) { onLongClick(); true } else false } else Modifier)
@@ -124,7 +124,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.tick(color: Color) 
 @Composable
 fun KButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, primary: Boolean = false, enabled: Boolean = true, danger: Boolean = false) {
     val c = Kliq.colors
-    KSurface(onClick, modifier, enabled = enabled, tick = false, color = if (primary && enabled) c.accent else c.raised, contentColor = if (primary) c.onAccent else if (danger) c.danger else c.text) {
+    KSurface(onClick, modifier, enabled = enabled, tick = false, memo = text, color = if (primary && enabled) c.accent else c.raised, contentColor = if (primary) c.onAccent else if (danger) c.danger else c.text) {
         Row(Modifier.heightIn(min = if (Kliq.form.isTv) 40.dp else 48.dp).padding(horizontal = 18.dp, vertical = Space.s).align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             if (icon != null) Icon(icon, null, Modifier.size(20.dp))
             Text(text, style = Kliq.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -142,7 +142,7 @@ fun KIconButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier:
 @Composable
 fun KChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, onLongClick: (() -> Unit)? = null) {
     val c = Kliq.colors
-    KSurface(onClick, modifier, onLongClick = onLongClick, tick = false, shape = Shapes.small, color = if (selected) c.accent else c.raised, contentColor = if (selected) c.onAccent else c.text) {
+    KSurface(onClick, modifier, memo = text, onLongClick = onLongClick, tick = false, shape = Shapes.small, color = if (selected) c.accent else c.raised, contentColor = if (selected) c.onAccent else c.text) {
         Row(Modifier.heightIn(min = 36.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (icon != null) Icon(icon, null, Modifier.size(18.dp))
             Text(text, style = Kliq.type.label, maxLines = 1)
@@ -153,7 +153,7 @@ fun KChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifi
 /** A labelled row for settings and menus. */
 @Composable
 fun KRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, detail: String? = null, icon: ImageVector? = null, value: String? = null, selected: Boolean = false, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, danger: Boolean = false, trailing: @Composable (RowScope.() -> Unit)? = null) {
-    KSurface(onClick, modifier.fillMaxWidth(), onLongClick = onLongClick, selected = selected, enabled = enabled, contentColor = if (danger) Kliq.colors.danger else Kliq.colors.text) {
+    KSurface(onClick, modifier.fillMaxWidth(), memo = title, onLongClick = onLongClick, selected = selected, enabled = enabled, contentColor = if (danger) Kliq.colors.danger else Kliq.colors.text) {
         Row(Modifier.heightIn(min = if (Kliq.form.isTv) 48.dp else 56.dp).padding(horizontal = Space.l, vertical = Space.s), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { Icon(icon, null, Modifier.size(22.dp)); Spacer(Modifier.width(Space.l)) }
             Column(Modifier.weight(1f)) {
@@ -259,19 +259,19 @@ fun KTextField(value: String, onChange: (String) -> Unit, label: String, modifie
 /** A side panel on TV and a bottom sheet on touch screens. Takes focus when it opens and gives it back. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KSheet(onDismiss: () -> Unit, title: String, content: @Composable ColumnScope.() -> Unit) {
+fun KSheet(onDismiss: () -> Unit, title: String, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val c = Kliq.colors
     if (Kliq.form.isTv) Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         val first = remember { FocusRequester() }
         Box(Modifier.fillMaxHeight().fillMaxWidth(), Alignment.CenterEnd) {
-            Column(Modifier.width(400.dp).fillMaxHeight().background(c.surface).padding(Space.l).focusRequester(first).focusGroup().verticalScroll(rememberScrollState())) {
+            Column(Modifier.width(400.dp).fillMaxHeight().background(c.surface).padding(Space.l).focusRequester(first).focusGroup().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
                 Text(title, Modifier.padding(Space.l, Space.s, Space.l, Space.m).semantics { heading() }, style = Kliq.type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 CompositionLocalProvider(LocalContentColor provides c.text) { content() }
             }
         }
         LaunchedEffect(Unit) { awaitFrame(); runCatching { first.requestFocus() } }
     } else ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface, contentColor = c.text) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.s).navigationBarsPadding().imePadding().padding(bottom = Space.l)) {
+        Column((if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(horizontal = Space.s).navigationBarsPadding().imePadding().padding(bottom = Space.l)) {
             Text(title, Modifier.padding(Space.l, 0.dp, Space.l, Space.m).semantics { heading() }, style = Kliq.type.title)
             content()
         }

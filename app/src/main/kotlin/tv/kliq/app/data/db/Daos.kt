@@ -40,6 +40,7 @@ interface ChannelDao {
         LEFT JOIN epg_matches m ON m.channelId = c.id LEFT JOIN epg_channels e ON e.id = m.epgChannelId WHERE c.id IN (:ids)""")
     suspend fun rows(ids: List<Long>): List<ChannelRow>
 
+    @Query("SELECT c.id FROM channels c JOIN playlists l ON l.id = c.playlistId WHERE c.number = :number AND c.present = 1 AND l.enabled = 1 ORDER BY l.position, c.position LIMIT 1") suspend fun byNumber(number: Int): Long?
     @Query("SELECT * FROM channels WHERE id = :id") suspend fun get(id: Long): ChannelEntity?
     @Query("SELECT * FROM channel_prefs WHERE channelId = :id") suspend fun prefs(id: Long): ChannelPrefsEntity?
     @Upsert suspend fun savePrefs(prefs: ChannelPrefsEntity)
@@ -72,6 +73,8 @@ interface ChannelDao {
     @Query("UPDATE channel_prefs SET favoritePosition = :position WHERE channelId = :id") suspend fun setFavoritePosition(id: Long, position: Int)
     @Transaction suspend fun reorderFavorites(ids: List<Long>) = ids.forEachIndexed { index, id -> setFavoritePosition(id, index + 1) }
     @Transaction suspend fun reorder(ids: List<Long>) = ids.forEachIndexed { index, id -> savePrefs((prefs(id) ?: ChannelPrefsEntity(id)).copy(customPosition = index)) }
+    @Query("SELECT MIN(COALESCE(p.customPosition, c.position)) FROM channels c LEFT JOIN channel_prefs p ON p.channelId = c.id WHERE c.playlistId = :playlistId") suspend fun firstPosition(playlistId: Long): Int?
+    @Query("SELECT MAX(COALESCE(p.customPosition, c.position)) FROM channels c LEFT JOIN channel_prefs p ON p.channelId = c.id WHERE c.playlistId = :playlistId") suspend fun lastPosition(playlistId: Long): Int?
     @Query("SELECT channelId FROM channel_prefs WHERE hidden = 1") suspend fun hiddenIds(): List<Long>
 
     @Query("INSERT OR REPLACE INTO watch_history (channelId, lastWatched, totalSeconds) VALUES (:id, :at, COALESCE((SELECT totalSeconds FROM watch_history WHERE channelId = :id), 0) + :seconds)")
@@ -100,6 +103,8 @@ interface GroupDao {
     @Query("INSERT OR IGNORE INTO custom_group_members (groupId, channelId, position) VALUES (:groupId, :channelId, (SELECT COALESCE(MAX(position), 0) + 1 FROM custom_group_members WHERE groupId = :groupId))")
     suspend fun add(groupId: Long, channelId: Long)
     @Query("DELETE FROM custom_group_members WHERE groupId = :groupId AND channelId = :channelId") suspend fun remove(groupId: Long, channelId: Long)
+    @Query("UPDATE custom_group_members SET position = :position WHERE groupId = :groupId AND channelId = :channelId") suspend fun setPosition(groupId: Long, channelId: Long, position: Int)
+    @Transaction suspend fun reorder(groupId: Long, ids: List<Long>) = ids.forEachIndexed { i, id -> setPosition(groupId, id, i + 1) }
     @Query("SELECT groupId FROM custom_group_members WHERE channelId = :channelId") fun observeFor(channelId: Long): Flow<List<Long>>
 }
 
@@ -112,6 +117,8 @@ interface EpgDao {
     @Update suspend fun updateSource(source: EpgSourceEntity)
     @Query("DELETE FROM epg_sources WHERE id = :id") suspend fun deleteSource(id: Long)
     @Query("UPDATE epg_sources SET enabled = :enabled WHERE id = :id") suspend fun setSourceEnabled(id: Long, enabled: Boolean)
+    @Query("UPDATE epg_sources SET intervalHours = :hours WHERE id = :id") suspend fun setInterval(id: Long, hours: Int)
+    @Query("UPDATE epg_sources SET priority = :priority WHERE id = :id") suspend fun setPriority(id: Long, priority: Int)
     @Query("UPDATE epg_sources SET lastAttempt = :at, failures = failures + 1, lastError = :error WHERE id = :id") suspend fun markFailed(id: Long, at: Long, error: String)
     @Query("UPDATE epg_sources SET lastAttempt = :at, lastSuccess = :at, failures = 0, lastError = NULL WHERE id = :id") suspend fun markUnchanged(id: Long, at: Long)
     @Query("UPDATE epg_sources SET lastAttempt = :at, lastSuccess = :at, failures = 0, lastError = NULL, programmeCount = :programmes, matchedCount = :matched, etag = :etag, lastModified = :lastModified WHERE id = :id")
@@ -119,6 +126,7 @@ interface EpgDao {
     /** Forces the next refresh to download in full, for when different channels are wanted from it. */
     @Query("UPDATE epg_sources SET etag = NULL, lastModified = NULL, lastAttempt = NULL WHERE enabled = 1") suspend fun invalidateSources()
 
+    @Query("SELECT name FROM epg_channels WHERE id = :id") suspend fun channelName(id: Long): String?
     @Query("SELECT * FROM epg_channels WHERE sourceId = :sourceId") suspend fun channels(sourceId: Long): List<EpgChannelEntity>
     @Query("SELECT e.* FROM epg_channels e JOIN epg_sources s ON s.id = e.sourceId WHERE s.enabled = 1") suspend fun enabledChannels(): List<EpgChannelEntity>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertChannels(channels: List<EpgChannelEntity>): List<Long>

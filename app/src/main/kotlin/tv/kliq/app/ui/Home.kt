@@ -1,0 +1,145 @@
+package tv.kliq.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import tv.kliq.app.data.ChannelFilter
+import tv.kliq.app.data.HomeSection
+import tv.kliq.app.data.NowNext
+import tv.kliq.app.data.Settings
+import tv.kliq.app.data.db.ChannelRow
+import tv.kliq.app.data.db.PlaylistEntity
+import tv.kliq.app.ui.components.ChannelLogo
+import tv.kliq.app.ui.components.FocusScope
+import tv.kliq.app.ui.components.KChip
+import tv.kliq.app.ui.components.KSurface
+import tv.kliq.app.ui.components.ProgressLine
+import tv.kliq.app.ui.components.SectionTitle
+import tv.kliq.app.ui.components.Wordmark
+import tv.kliq.app.ui.components.mutedColor
+import tv.kliq.app.ui.live.ChannelActions
+import tv.kliq.app.ui.live.NoChannels
+import tv.kliq.app.ui.live.categoryName
+import tv.kliq.app.ui.theme.Kliq
+import tv.kliq.app.ui.theme.Space
+import tv.kliq.app.ui.util.minutesLeft
+import tv.kliq.app.ui.util.rememberClockFormat
+import tv.kliq.core.guide.progress
+
+class ChannelNow(val channel: ChannelRow, val guide: NowNext)
+
+private class HomeData(val rows: Map<HomeSection, List<ChannelNow>>, val playlists: List<PlaylistEntity>)
+
+suspend fun AppModel.withGuide(rows: List<ChannelRow>): List<ChannelNow> {
+    val guide = graph.channels.nowNext(rows.mapNotNull { it.epgChannelId })
+    return rows.map { ChannelNow(it, it.epgChannelId?.let(guide::get) ?: NowNext(null, null)) }
+}
+
+fun homeSectionName(s: HomeSection) = when (s) { HomeSection.CONTINUE -> "Continue watching"; HomeSection.FAVORITES -> "Favorites"; HomeSection.RECENT -> "Recently watched"; HomeSection.CATEGORIES -> "Browse"; HomeSection.ADDED -> "New in your playlists"; HomeSection.PLAYLISTS -> "Your playlists" }
+
+private const val HOME_ROW = 20
+
+@Composable
+fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
+    val changes by app.graph.channels.changes.collectAsState(0); val playlists by app.graph.playlists.playlists.collectAsState(null)
+    var data by remember { mutableStateOf<HomeData?>(null) }; var actions by remember { mutableStateOf<ChannelRow?>(null) }
+    LaunchedEffect(changes, app.live.now, playlists) {
+        val lists = playlists ?: return@LaunchedEffect
+        val c = app.graph.channels
+        suspend fun row(f: ChannelFilter, n: Int = HOME_ROW) = app.withGuide(c.rows(c.ids(f, n).asList()))
+        val recent = row(ChannelFilter.Recent, HOME_ROW + 1)
+        data = HomeData(mapOf(HomeSection.CONTINUE to recent.take(1), HomeSection.RECENT to recent.drop(1), HomeSection.FAVORITES to row(ChannelFilter.Favorites), HomeSection.ADDED to row(ChannelFilter.Added)), lists)
+    }
+    val d = data ?: return Box(Modifier.fillMaxSize())
+    if (d.playlists.isEmpty()) { NoChannels(app, entry); return }
+    val tv = Kliq.form.isTv; val side = if (tv) 40.dp else Space.l
+    FocusScope(entry, Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().testTag("home"), rememberLazyListState(), PaddingValues(top = if (tv) 32.dp else Space.m, bottom = Space.xxl), verticalArrangement = Arrangement.spacedBy(if (tv) 26.dp else Space.xl)) {
+            if (!tv) item(key = "brand") { Wordmark(Modifier.padding(horizontal = side), 22.dp) }
+            settings.homeSections.forEach { section ->
+                when (section) {
+                    HomeSection.CONTINUE -> d.rows.getValue(section).firstOrNull()?.let { ch -> item(key = section) { ContinueCard(app, ch, Modifier.padding(horizontal = side), { actions = ch.channel }) { app.watch(ch.channel.id, true) } } }
+                    HomeSection.CATEGORIES -> { val list = app.live.choices.categories.filter { ChannelFilter.Standard(it.category).key !in settings.hiddenFilters }.sortedBy { it.category.ordinal }
+                        if (list.isNotEmpty()) item(key = section) { HomeRow(homeSectionName(section), side) { item(key = "all") { KChip("All channels", false, { app.browse(ChannelFilter.All) }) }; items(list, key = { it.category }) { KChip(categoryName(it.category), false, { app.browse(ChannelFilter.Standard(it.category)) }) } } } }
+                    // With one playlist this row would repeat what Live TV already shows.
+                    HomeSection.PLAYLISTS -> if (d.playlists.size > 1) item(key = section) { HomeRow(homeSectionName(section), side) { items(d.playlists, key = { it.id }) { PlaylistCard(it) { app.browse(ChannelFilter.Playlist(it.id)) } } } }
+                    else -> { val list = d.rows.getValue(section); if (list.isNotEmpty()) item(key = section) { HomeRow(homeSectionName(section), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "${section.name}:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
+                }
+            }
+        }
+    }
+    actions?.let { ChannelActions(app, it) { actions = null } }
+}
+
+@Composable
+private fun HomeRow(title: String, side: androidx.compose.ui.unit.Dp, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+    SectionTitle(title, Modifier.padding(horizontal = side))
+    LazyRow(Modifier.focusGroup(), contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(Space.m), content = content)
+}
+
+/** The channel last watched, given room because it is the likeliest next tap. */
+@Composable
+private fun ContinueCard(app: AppModel, item: ChannelNow, modifier: Modifier, onLong: () -> Unit, onClick: () -> Unit) {
+    val now = item.guide.now; val clock = rememberClockFormat(); val tv = Kliq.form.isTv
+    KSurface(onClick, modifier.widthIn(max = 720.dp).fillMaxWidth().semantics { contentDescription = "Continue watching ${item.channel.name}" }, memo = "continue", onLongClick = onLong, color = Kliq.colors.surface) {
+        Row(Modifier.padding(if (tv) 20.dp else Space.l), Arrangement.spacedBy(if (tv) Space.xl else Space.l), Alignment.CenterVertically) {
+            ChannelLogo(item.channel.logo, item.channel.name, if (tv) 88.dp else 60.dp)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                Text(if (now != null) "Continue watching ${item.channel.name}" else "Continue watching", style = Kliq.type.label, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(now?.title ?: item.channel.name, style = Kliq.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (now != null) { ProgressLine(progress(now.start, now.stop, app.live.now), Modifier.fillMaxWidth().padding(vertical = 4.dp), 4.dp); Text("${minutesLeft(now.stop, app.live.now)}${item.guide.next?.let { ", then ${it.title} at ${clock(it.start)}" }.orEmpty()}", style = Kliq.type.time, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+        }
+    }
+}
+
+@Composable
+fun ChannelCard(item: ChannelNow, at: Long, memo: String, onLong: () -> Unit, modifier: Modifier = Modifier.width(if (Kliq.form.isTv) 184.dp else 156.dp), onClick: () -> Unit) {
+    val now = item.guide.now
+    KSurface(onClick, modifier, memo = memo, onLongClick = onLong, color = Kliq.colors.surface, tick = false) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(if (Kliq.form.isTv) 92.dp else 80.dp).background(LogoPlate), Alignment.Center) { ChannelLogo(item.channel.logo, item.channel.name, 56.dp) }
+            Column(Modifier.padding(Space.m, Space.s)) {
+                Text(item.channel.name, style = Kliq.type.item, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(now?.title ?: "Live", style = Kliq.type.small, color = mutedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            ProgressLine(if (now != null) progress(now.start, now.stop, at) else 0f, Modifier.fillMaxWidth())
+        }
+    }
+}
+private val LogoPlate = androidx.compose.ui.graphics.Color(0xFF2B313B)
+
+@Composable
+private fun PlaylistCard(p: PlaylistEntity, onClick: () -> Unit) = KSurface(onClick, Modifier.width(240.dp), memo = "playlist:${p.id}", color = Kliq.colors.surface) {
+    Column(Modifier.padding(Space.l, Space.m), Arrangement.spacedBy(2.dp)) { Text(p.name, style = Kliq.type.item, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(playlistStatus(p), style = Kliq.type.small, color = mutedColor, maxLines = 2) }
+}
