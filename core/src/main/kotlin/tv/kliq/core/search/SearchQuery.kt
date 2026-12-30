@@ -2,6 +2,7 @@ package tv.kliq.core.search
 
 /** Turns typed text into a full-text prefix query. Special characters cannot reach the FTS parser. */
 object SearchQuery {
+    private val spaces = Regex("\\s+")
     private val separators = Regex("[^\\p{L}\\p{N}]+")
 
     fun toFts(text: String): String? {
@@ -10,5 +11,5 @@ object SearchQuery {
         return words.joinToString(" ") { "$it*" }
     }
 
-    fun forHistory(text: String): String? = text.trim().replace(Regex("\\s+"), " ").takeIf { it.length in 2..80 }
+    fun forHistory(text: String): String? = text.trim().replace(spaces, " ").takeIf { it.length in 2..80 }
 }

@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
@@ -103,12 +104,13 @@ fun KSurface(
 ) {
     val c = Kliq.colors
     val source = remember { MutableInteractionSource() }
-    val focused = source.collectIsFocusedAsState().value || forceFocused
+    // Not collectIsFocusedAsState: focus given on a new screen's first frame arrives before it listens, and the highlight is lost.
+    var hasFocus by remember { mutableStateOf(false) }; val focused = hasFocus || forceFocused
     val fill = if (focused) c.focus else if (selected && color == Color.Transparent) c.raised else color
     val foreground = if (focused) c.onFocus else if (enabled) contentColor else c.muted
     CompositionLocalProvider(LocalContentColor provides foreground, LocalMutedColor provides if (focused) c.onFocusMuted else if (color == c.accent) c.onAccent else c.muted) {
         Box(
-            modifier.focusMemo(memo).clip(shape).background(fill)
+            modifier.focusMemo(memo).onFocusChanged { hasFocus = it.isFocused }.clip(shape).background(fill)
                 .drawWithContent { drawContent(); if (tick && (focused || selected)) tick(c.accent); if (outline && focused) drawOutline(shape.createOutline(size, layoutDirection, this), c.focus, style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx())) }
                 .semantics { this.role = role; if (selected) this.selected = true }
                 .then(if (onLongClick != null) Modifier.onPreviewKeyEvent { if (it.key == Key.Menu && it.type == KeyEventType.KeyUp) { onLongClick(); true } else false } else Modifier)
@@ -231,7 +233,7 @@ fun InlineError(text: String, modifier: Modifier = Modifier) = Row(modifier.clip
 fun KTextField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", password: Boolean = false, keyboard: KeyboardType = KeyboardType.Text, imeAction: ImeAction = ImeAction.Next, leading: ImageVector? = null, onDone: () -> Unit = {}) {
     val c = Kliq.colors; val tv = Kliq.form.isTv
     var editing by remember { mutableStateOf(false) }
-    var focused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }; var entered by remember { mutableStateOf(false) }
     val inner = remember { FocusRequester() }; val outer = remember { FocusRequester() }
     val ime = LocalSoftwareKeyboardController.current; val focus = LocalFocusManager.current
     Column(modifier, Arrangement.spacedBy(6.dp)) {
@@ -251,7 +253,13 @@ fun KTextField(value: String, onChange: (String) -> Unit, label: String, modifie
                 .combinedClickable(remember { MutableInteractionSource() }, null, onClick = { editing = true }).padding(horizontal = Space.l, vertical = 13.dp),
         ) {
             // While not editing the inner field cannot take focus, so the D-pad moves past it.
-            field(Modifier.focusRequester(inner).then(if (editing) Modifier else Modifier.focusProperties { canFocus = false }).onPreviewKeyEvent { if (it.key == Key.Back && it.type == KeyEventType.KeyUp && editing) { editing = false; outer.requestFocus(); true } else false })
+            // Back ends editing even while a keyboard is up, where only the "before keyboard" event still reaches the app.
+            fun back(e: androidx.compose.ui.input.key.KeyEvent): Boolean { if (e.key != Key.Back || !editing) return false; if (e.type == KeyEventType.KeyUp) { ime?.hide(); outer.requestFocus() }; return true }
+            field(
+                Modifier.focusRequester(inner).then(if (editing) Modifier else Modifier.focusProperties { canFocus = false })
+                    .onFocusChanged { if (it.isFocused) entered = true else if (entered) { entered = false; editing = false } }
+                    .onPreInterceptKeyBeforeSoftKeyboard(::back).onPreviewKeyEvent(::back),
+            )
             LaunchedEffect(editing) { if (editing) { awaitFrame(); inner.requestFocus(); ime?.show() } }
         } else Box(frame.onFocusChanged { focused = it.hasFocus }.padding(horizontal = Space.l, vertical = 15.dp)) { field(Modifier) }
     }

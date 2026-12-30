@@ -78,7 +78,8 @@ class PlaylistRepository(
         try {
             refresh(id)
         } catch (e: Throwable) {
-            withContext(kotlinx.coroutines.NonCancellable) { delete(id) }
+            // Leaving the screen just after the channels were saved cancels this too, and must not undo it.
+            withContext(kotlinx.coroutines.NonCancellable) { if (db.playlists().get(id)?.lastSuccess == null) delete(id) }
             throw e
         }
         return checkNotNull(db.playlists().get(id))
@@ -157,8 +158,8 @@ class PlaylistRepository(
             }
         }
         if (summary.channels == 0) throw FriendlyException(Problem.EMPTY)
-        writer.finish(summary.onDemandSkipped, null)
         syncPlaylistGuides(playlist, summary.epgUrls)
+        writer.finish(summary.onDemandSkipped, null)
     }
 
     private suspend fun importXtream(playlist: PlaylistEntity, secret: PlaylistSecret) {
@@ -180,8 +181,8 @@ class PlaylistRepository(
             }
         } finally { download.file?.delete() }
         if (writer.total == 0) throw FriendlyException(Problem.EMPTY)
-        writer.finish(0, login.expiresAt)
         syncPlaylistGuides(playlist, listOf(endpoints.guide))
+        writer.finish(0, login.expiresAt)
     }
 
     /**

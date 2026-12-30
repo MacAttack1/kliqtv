@@ -1,5 +1,9 @@
 package tv.kliq.app.ui
 
+import tv.kliq.app.ui.util.awaitFrame
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -78,7 +82,7 @@ fun PlaylistFormPage(app: AppModel, id: Long?) = PageScaffold(if (id == null) "A
 
 /** Adds or edits one playlist. Checks it by importing it, so an accepted playlist is one that works. */
 @Composable
-fun PlaylistForm(app: AppModel, id: Long?, onSaved: () -> Unit) {
+fun PlaylistForm(app: AppModel, id: Long?, onBusy: (Boolean) -> Unit = {}, onSaved: () -> Unit) {
     val context = LocalContext.current; val scope = rememberCoroutineScope()
     var type by rememberSaveable { mutableStateOf(PlaylistType.M3U_URL) }; var name by rememberSaveable { mutableStateOf("") }
     // Account details stay out of saved instance state, which Android writes to disk.
@@ -103,13 +107,14 @@ fun PlaylistForm(app: AppModel, id: Long?, onSaved: () -> Unit) {
             else -> null
         }
         if (error != null) return
+        onBusy(true)
         job = scope.launch {
             try {
                 if (id == null) app.graph.playlists.add(when (type) { PlaylistType.M3U_URL -> PlaylistInput.Url(name, address); PlaylistType.XTREAM -> PlaylistInput.Xtream(name, address, user, password); PlaylistType.M3U_FILE -> PlaylistInput.LocalFile(name.ifBlank { fileName?.substringBeforeLast('.').orEmpty() }, file!!) })
                 else app.graph.playlists.edit(id, name, if (type == PlaylistType.M3U_FILE) null else PlaylistSecret(address.trim(), user.trim(), password.trim()))
                 app.launch { app.graph.epg.onChannelsChanged(); RefreshWorker.runNow(app.getApplication()) }
                 onSaved()
-            } catch (e: FriendlyException) { error = e.problem.message } finally { job = null }
+            } catch (e: FriendlyException) { error = e.problem.message } finally { job = null; onBusy(false) }
         }
     }
 
@@ -124,7 +129,12 @@ fun PlaylistForm(app: AppModel, id: Long?, onSaved: () -> Unit) {
         }
         KTextField(name, { name = it }, "Name (optional)", hint = "My playlist", imeAction = ImeAction.Done)
         error?.let { InlineError(it) }
-        if (job != null) Row(horizontalArrangement = Arrangement.spacedBy(Space.l)) { Loading(label = "Reading your channels"); KButton("Cancel", { job?.cancel(); job = null }) }
+        if (job != null) Row(horizontalArrangement = Arrangement.spacedBy(Space.l), verticalAlignment = Alignment.CenterVertically) {
+            // Saving replaces the button that had focus, so hand it to Cancel.
+            val cancel = remember { FocusRequester() }; val tv = Kliq.form.isTv
+            KButton("Cancel", { job?.cancel(); job = null; onBusy(false) }, Modifier.focusRequester(cancel)); Loading(); Text("Reading your channels", style = Kliq.type.body, color = Kliq.colors.muted)
+            if (tv) LaunchedEffect(Unit) { awaitFrame(); runCatching { cancel.requestFocus() } }
+        }
         else KButton(if (id == null) "Add playlist" else "Save changes", ::save, primary = true)
     }
 }

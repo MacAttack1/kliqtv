@@ -18,7 +18,9 @@ object CategoryClassifier {
     )
 
     fun classify(group: String?, name: String): Category? =
-        group?.let(::find) ?: find(name)
+        group?.let { byGroup.get(it) { find(group) } } ?: find(name)
+
+    private val byGroup = GroupCache<Category>()
 
     private fun find(text: String) = rules.firstOrNull { it.second.containsMatchIn(text) }?.first
     private fun words(pattern: String) = Regex("(?iu)(?<![\\p{L}\\p{N}])(?:$pattern)(?![\\p{L}\\p{N}])")
@@ -30,21 +32,42 @@ object ChannelCountry {
         tvgCountry?.split(';', ',', ' ')?.firstNotNullOfOrNull { code(it) }?.let { return it }
         tvgId?.substringBefore('@')?.substringAfterLast('.', "")?.takeIf { it.length == 2 }?.let(::code)?.let { return it }
         tv.kliq.core.epg.ChannelNames.countryOf(name)?.let { return it }
-        return group?.let(::fromGroup)
+        return group?.let { byGroup.get(it) { fromGroup(group) } }
     }
 
     private fun fromGroup(group: String): String? {
         tv.kliq.core.epg.ChannelNames.countryOf(group)?.let { return it }
         val lower = group.lowercase()
         // Longest first, so "South Sudan" is not read as "Sudan".
-        return names.firstOrNull { (name, _) -> Regex("(?<!\\p{L})${Regex.escape(name)}(?!\\p{L})").containsMatchIn(lower) }?.second
+        return names.firstOrNull { (name, _) -> lower.hasWord(name) }?.second
             ?: group.split(' ', '|', '-', ':', '/').firstOrNull()?.trim()?.takeIf { it.length in 2..3 && it == it.uppercase() }?.let(::code)
     }
+
+    private fun String.hasWord(word: String): Boolean {
+        var at = indexOf(word)
+        while (at >= 0) {
+            if (getOrNull(at - 1)?.isLetter() != true && getOrNull(at + word.length)?.isLetter() != true) return true
+            at = indexOf(word, at + 1)
+        }
+        return false
+    }
+
+    private val byGroup = GroupCache<String>()
 
     private fun code(value: String) = value.trim().takeIf { it.length in 2..3 }?.let(tv.kliq.core.epg.ChannelNames::toCountry)
 
     private val names by lazy {
         (tv.kliq.core.country.Countries.all.map { it.name.lowercase() to it.code } + listOf("usa" to "US", "deutschland" to "DE", "españa" to "ES", "italia" to "IT", "brasil" to "BR", "méxico" to "MX", "turkey" to "TR"))
             .sortedByDescending { it.first.length }
+    }
+}
+
+/** Thousands of channels share a few dozen groups, so each group is worked out once. */
+private class GroupCache<T : Any> {
+    private val known = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<T>>()
+    fun get(group: String, find: () -> T?): T? {
+        known[group]?.let { return it.orElse(null) }
+        if (known.size > 2_000) known.clear()
+        return find().also { known[group] = java.util.Optional.ofNullable(it) }
     }
 }

@@ -44,7 +44,11 @@ import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 
 /** Remembers which control had focus, so coming back to a screen lands where the person left it. */
-class FocusMemory(var last: String? = null) { var pending = last != null }
+class FocusMemory(var last: String? = null) {
+    var pending = last != null
+    /** When a screen closes, Android hands focus to whatever is nearest on the next one. That is not a choice worth remembering. */
+    var settled = false
+}
 
 private val MemorySaver = Saver<FocusMemory, String>({ it.last }, { FocusMemory(it) })
 val LocalFocusMemory = compositionLocalOf<FocusMemory?> { null }
@@ -53,19 +57,21 @@ internal fun Modifier.focusMemo(key: String?): Modifier = if (key == null) this 
     val memory = LocalFocusMemory.current ?: return@composed Modifier
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (memory.pending && memory.last == key) { memory.pending = false; awaitFrame(); runCatching { requester.requestFocus() } } }
-    Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused) { memory.last = key; memory.pending = false } }
+    Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused && memory.settled) { memory.last = key; memory.pending = false } }
 }
 
 /** Gives a TV screen its starting focus: the last used control, or else the first. */
 @Composable
-fun FocusScope(entry: FocusRequester = remember { FocusRequester() }, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun FocusScope(entry: FocusRequester = remember { FocusRequester() }, modifier: Modifier = Modifier, start: FocusRequester = entry, content: @Composable () -> Unit) {
     val memory = rememberSaveable(saver = MemorySaver) { FocusMemory() }
     CompositionLocalProvider(LocalFocusMemory provides memory) {
         Box(modifier.focusRequester(entry).focusGroup()) { content() }
         if (Kliq.form.isTv) LaunchedEffect(Unit) {
+            val fresh = memory.last == null
             // Give a remembered control a few frames to come back before falling back to the first.
             repeat(if (memory.pending) 6 else 1) { awaitFrame() }
-            if (memory.pending || memory.last == null) { memory.pending = false; repeat(300) { if (runCatching { entry.requestFocus() }.getOrDefault(false)) return@LaunchedEffect; awaitFrame() } }
+            memory.settled = true
+            if (memory.pending || fresh) { memory.pending = false; repeat(300) { if (runCatching { start.requestFocus() }.getOrDefault(false)) return@LaunchedEffect; awaitFrame() } }
         }
     }
 }
@@ -75,7 +81,9 @@ fun FocusScope(entry: FocusRequester = remember { FocusRequester() }, modifier: 
  * a readable width. Touch screens get a title bar with Back.
  */
 @Composable
-fun PageScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, detail: String? = null, aside: @Composable (() -> Unit)? = null, actions: @Composable (() -> Unit)? = null, spacing: Dp = 0.dp, entry: FocusRequester = remember { FocusRequester() }, content: LazyListScope.() -> Unit) = FocusScope(entry, modifier = modifier.fillMaxSize()) {
+fun PageScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, detail: String? = null, aside: @Composable (() -> Unit)? = null, actions: @Composable (() -> Unit)? = null, spacing: Dp = 0.dp, entry: FocusRequester = remember { FocusRequester() }, startInList: Boolean = false, content: LazyListScope.() -> Unit) {
+    val list = remember { FocusRequester() }
+    FocusScope(entry, modifier.fillMaxSize(), if (startInList) list else entry) {
     val state = rememberLazyListState()
     if (Kliq.form.isTv) Row(Modifier.fillMaxSize().padding(start = 40.dp, end = 32.dp), Arrangement.spacedBy(40.dp)) {
         Column(Modifier.width(264.dp).padding(top = 40.dp), Arrangement.spacedBy(Space.m)) {
@@ -83,7 +91,7 @@ fun PageScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modi
             if (detail != null) Text(detail, style = Kliq.type.body, color = Kliq.colors.muted)
             aside?.invoke(); actions?.invoke()
         }
-        LazyColumn(Modifier.weight(1f).fillMaxHeight().imePadding(), state, PaddingValues(top = 36.dp, bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
+        LazyColumn(Modifier.weight(1f).fillMaxHeight().imePadding().focusRequester(list).focusGroup(), state, PaddingValues(top = 36.dp, bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
     } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = if (onBack != null) Space.s else Space.l, vertical = Space.s), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) KIconButton(KIcons.Back, "Back", onBack)
@@ -96,6 +104,7 @@ fun PageScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modi
         }
         // Within reach of a thumb, and in view however long the list is.
         if (actions != null) Box(Modifier.fillMaxWidth().background(Kliq.colors.surface).padding(horizontal = Space.l, vertical = Space.xs), Alignment.Center) { Box(Modifier.widthIn(max = 640.dp).fillMaxWidth()) { actions() } }
+    }
     }
 }
 

@@ -50,7 +50,7 @@ fun Onboarding(app: AppModel) {
     var step by rememberSaveable { mutableStateOf(Step.WELCOME) }
     // The device's own region is the likeliest answer, and one tap clears it.
     var countries by rememberSaveable { mutableStateOf(listOfNotNull(Locale.getDefault().country.uppercase().takeIf { it in Countries.codes })) }
-    var query by rememberSaveable { mutableStateOf("") }; var adding by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }; var adding by rememberSaveable { mutableStateOf(false) }; var saving by remember { mutableStateOf(false) }
     // A playlist exists from the moment its first import starts. It counts once that has worked.
     val all by app.graph.playlists.playlists.collectAsState(emptyList()); val playlists = all.filter { it.lastSuccess != null }; val sources by app.graph.epg.sources.collectAsState(emptyList())
 
@@ -65,8 +65,8 @@ fun Onboarding(app: AppModel) {
         }
         Step.PLAYLIST -> {
             val limit = app.graph.entitlements.limits.playlists
-            if (adding || playlists.isEmpty()) PageScaffold("Add your playlist", ::back, detail = "KLIQ TV plays channels from your own TV provider. Use the details they gave you. They are encrypted on this device and only sent to that provider.", actions = if (playlists.isEmpty()) ({ StepButtons(null, {}, "Skip for now") { step = Step.GUIDE } }) else null) {
-                item(key = "form") { PlaylistForm(app, null) { adding = false } }
+            if (adding || saving || playlists.isEmpty()) PageScaffold("Add your playlist", ::back, startInList = true, detail = "KLIQ TV plays channels from your own TV provider. Use the details they gave you. They are encrypted on this device and only sent to that provider.", actions = if (playlists.isEmpty()) ({ StepButtons(null, {}, "Skip for now") { step = Step.GUIDE } }) else null) {
+                item(key = "form") { PlaylistForm(app, null, { saving = it }) { adding = false } }
             } else PageScaffold("Your playlist is ready", ::back, actions = { StepButtons("Continue", { step = Step.GUIDE }) }) {
                 items(playlists, key = { it.id }) { p -> KRow(p.name, {}, detail = playlistStatus(p), icon = KIcons.Check) }
                 if (playlists.size < limit) item(key = "more") { KRow("Add another playlist", { adding = true }, icon = KIcons.Add) }
