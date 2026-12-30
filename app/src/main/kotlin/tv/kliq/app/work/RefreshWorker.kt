@@ -1,6 +1,7 @@
 package tv.kliq.app.work
 
 import android.content.Context
+import android.net.ConnectivityManager
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -18,6 +19,7 @@ import tv.kliq.app.KliqApplication
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val graph = (applicationContext as KliqApplication).graph
+        if (applicationContext.getSystemService(ConnectivityManager::class.java).activeNetwork == null) return Result.retry()
         val force = inputData.getBoolean(FORCE, false)
         guarded { graph.registry.update() }
         val lists = if (force) graph.playlists.enabledRemote() else graph.playlists.due()
@@ -44,8 +46,9 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
         fun runNow(context: Context, force: Boolean = false) {
             val request = OneTimeWorkRequestBuilder<RefreshWorker>().setInputData(androidx.work.workDataOf(FORCE to force))
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
+            // No network constraint: Android counts a network as connected only after reaching Google, which fails on
+            // local networks and in some countries, and the guide would then never load. doWork checks for itself.
             WorkManager.getInstance(context).enqueueUniqueWork(NOW, if (force) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
     }

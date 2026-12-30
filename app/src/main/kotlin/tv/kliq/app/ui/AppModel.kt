@@ -64,6 +64,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
             if (first.onboarded) applyStart(first)
             graph.entitlements.start()
             launch { graph.settings.settings.collect { graph.player.applySettings(it); live.onSettings(it) } }
+            refreshDue()
             updater?.check()
         }
     }
@@ -104,7 +105,14 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun launch(block: suspend () -> Unit) { viewModelScope.launch { block() } }
 
     /** Purchases can change while the app is in the background, for example in Google Play itself. */
-    fun onForeground() { if (settings.value != null) viewModelScope.launch { graph.entitlements.sync() } }
+    fun onForeground() { if (settings.value != null) viewModelScope.launch { graph.entitlements.sync(); refreshDue() } }
+
+    /** A TV is often asleep or offline when the six-hour check comes round, so opening the app catches up. */
+    private suspend fun refreshDue() {
+        val s = graph.settings.current(); if (!s.onboarded) return
+        if (s.refreshOnWifiOnly && getApplication<android.app.Application>().getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered) return
+        if (graph.playlists.due().isNotEmpty() || graph.epg.due().isNotEmpty()) RefreshWorker.runNow(getApplication())
+    }
 
     override fun onCleared() { graph.player.stop(); graph.player.onSkip = null }
 }

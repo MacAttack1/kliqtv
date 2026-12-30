@@ -35,6 +35,12 @@ class GuideImportTest {
         assertEquals("open-ended programme ends when the next begins", rig.now + 3 * 3_600_000L, nn.next!!.stop); assertEquals(3, rig.db.epg().programmeCount())
     }
 
+    @Test fun `every listing of a larger guide arrives with its own details`() = runBlocking<Unit> {
+        val names = (1..13).map { "Station ${'a' + it}lpha" }; playlist(*names.toTypedArray())
+        add("/g", names.joinToString("") { ch(it, it) } + names.joinToString("") { n -> (0 until 27).joinToString("") { h -> pr(n, "$n at $h", h, h + 1) } })
+        assertEquals(13 * 27, rig.db.epg().programmeCount()); names.forEach { n -> assertEquals((0 until 27).map { "$n at $it" }, titles(n)) }
+    }
+
     @Test fun `reads files that list channels last`() = runBlocking<Unit> { playlist("CNN"); add("/g", pr("CNN.us", "Now", 0, 1) + ch("CNN.us", "CNN")); assertEquals(listOf("Now"), titles("CNN")) }
 
     @Test fun `an entry without listings gives way to one that has them`() = runBlocking<Unit> {
