@@ -12,7 +12,7 @@ class ChannelIdentity {
     private val seen = HashMap<String, Int>()
 
     fun keyFor(providerId: String?, tvgId: String?, name: String): String {
-        val normalizedName = name.trim().lowercase().replace(whitespace, " ")
+        val normalizedName = name.trim().lowercase().let { n -> if (n.indices.any { i -> n[i].isWhitespace() && (n[i] != ' ' || n[i + 1].isWhitespace()) }) n.replace(whitespace, " ") else n }
         val base = when {
             !providerId.isNullOrBlank() -> "p:$providerId"
             !tvgId.isNullOrBlank() -> "t:${tvgId.trim().lowercase()}|$normalizedName"

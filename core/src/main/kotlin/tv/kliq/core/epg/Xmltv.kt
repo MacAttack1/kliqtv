@@ -239,5 +239,5 @@ object EpisodeNumber {
         }
     }
 
-    fun fromOnScreen(value: String): String? = onScreen.find(value)?.let { "S${it.groupValues[1].toInt()} E${it.groupValues[2].toInt()}" }
+    fun fromOnScreen(value: String): String? = if (value.none { it in '0'..'9' } || !value.contains('e', true)) null else onScreen.find(value)?.let { "S${it.groupValues[1].toInt()} E${it.groupValues[2].toInt()}" }
 }

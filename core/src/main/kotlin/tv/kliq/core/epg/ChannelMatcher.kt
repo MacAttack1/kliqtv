@@ -13,13 +13,14 @@ data class NormalizedName(
     val compact: String,
 )
 
+/**
+ * Runs for every channel of every playlist and guide. A regex call on Android crosses into native
+ * code and allocates there, so the common cases are plain loops and the regexes run only on names
+ * that could match. NameSpeedTest holds these shortcuts to the regex definitions.
+ */
 object ChannelNames {
-    private val decoration = Regex("[\\p{So}\\p{Sk}★●◉▶|│┃•#*=~_\\[\\](){}\"]+")
-    private val marks = Regex("\\p{M}+")
     private val prefix = Regex("^\\s*[\\[(|]?\\s*([A-Za-z]{2,3})\\s*[])|:┃-]+\\s*(?=\\S)")
     private val suffix = Regex("[(\\[]\\s*([A-Za-z]{2,3})\\s*[)\\]]\\s*$|\\.([a-z]{2})$")
-    private val nonWord = Regex("[^\\p{L}\\p{N}+&]+")
-    private val letterDigit = Regex("(?<=\\p{L})(?=\\p{N})|(?<=\\p{N})(?=\\p{L})")
     private val resolution = Regex("(?i)\\b(2160|1440|1080|720|576|540|480|360)\\s*[pi]\\b|\\b(50|60|25|30)\\s*fps\\b|\\bh\\.?26[45]\\b")
     private val callSign = Regex("\\b([KW][A-Z]{2,3})(?:-?(?:TV|DT|CD|LD|HD))?\\d?\\b")
 
@@ -40,16 +41,10 @@ object ChannelNames {
             text = prefix.replace(text) { if (toCountry(it.groupValues[1]) != null) "" else it.value }
             text = suffix.replace(text) { if (toCountry(it.groupValues[1].ifEmpty { it.groupValues[2] }) != null) "" else it.value }
         }
-        text = resolution.replace(text, " ")
-        text = marks.replace(Normalizer.normalize(text, Normalizer.Form.NFKD), "")
-        text = decoration.replace(text, " ").lowercase()
-        val words = nonWord.split(text).filter(String::isNotEmpty).flatMap { word ->
-            when {
-                word in noise -> listOf(word)
-                word.any(Char::isDigit) && word.any(Char::isLetter) -> letterDigit.split(word)
-                else -> listOf(word)
-            }
-        }
+        if (text.any { it in '0'..'9' }) text = resolution.replace(text, " ")
+        if (text.any { it.code > 127 }) text = Normalizer.normalize(text, Normalizer.Form.NFKD).filterNot(::isMark)
+        val words = ArrayList<String>(8)
+        splitWords(text.lowercase()) { word -> if (word in noise) words += word else splitNumbers(word, words) }
         val content = words.filter { it !in noise }.ifEmpty { words }
         val tokens = ArrayList<String>(content.size)
         val numbers = ArrayList<String>(2)
@@ -66,10 +61,35 @@ object ChannelNames {
         return NormalizedName(tokens, numbers.sorted(), country, (tokens + numbers).joinToString(""))
     }
 
+    private fun isMark(c: Char) = c.category.let { it == CharCategory.NON_SPACING_MARK || it == CharCategory.ENCLOSING_MARK || it == CharCategory.COMBINING_SPACING_MARK }
+    private fun isNumber(c: Char) = c in '0'..'9' || c.code > 127 && c.category.let { it == CharCategory.DECIMAL_DIGIT_NUMBER || it == CharCategory.LETTER_NUMBER || it == CharCategory.OTHER_NUMBER }
+
+    private inline fun splitWords(text: String, onWord: (String) -> Unit) {
+        var start = -1
+        for (i in 0..text.length) {
+            val inside = i < text.length && text[i].let { it.isLetter() || isNumber(it) || it == '+' || it == '&' }
+            if (inside) { if (start < 0) start = i } else if (start >= 0) { onWord(text.substring(start, i)); start = -1 }
+        }
+    }
+
+    /** "espn2" becomes "espn" and "2". */
+    private fun splitNumbers(word: String, into: MutableList<String>) {
+        var start = 0
+        for (i in 1 until word.length) {
+            val a = word[i - 1]; val b = word[i]
+            if (a.isLetter() && isNumber(b) || isNumber(a) && b.isLetter()) { into += word.substring(start, i); start = i }
+        }
+        into += word.substring(start)
+    }
+
+    private fun mayHavePrefix(raw: String): Boolean { var seen = 0; for (c in raw) { if (c in PREFIX_END && seen >= 2) return true; if (c in 'A'..'Z' || c in 'a'..'z') { if (++seen > 3) return false } }; return false }
+    private fun maySuffix(raw: String) = raw.trimEnd().let { it.endsWith(')') || it.endsWith(']') } || raw.length >= 3 && raw[raw.length - 3] == '.' || raw.length >= 4 && raw[raw.length - 4] == '.'
+    private const val PREFIX_END = "])|:┃-"
+
     /** Reads an explicit country marker. Returns null for anything that merely looks like one. */
     fun countryOf(raw: String): String? {
-        prefix.find(raw)?.let { m -> toCountry(m.groupValues[1])?.let { return it } }
-        suffix.find(raw)?.let { m -> toCountry(m.groupValues[1].ifEmpty { m.groupValues[2] })?.let { return it } }
+        if (mayHavePrefix(raw)) prefix.find(raw)?.let { m -> toCountry(m.groupValues[1])?.let { return it } }
+        if (maySuffix(raw)) suffix.find(raw)?.let { m -> toCountry(m.groupValues[1].ifEmpty { m.groupValues[2] })?.let { return it } }
         return null
     }
 
@@ -79,7 +99,7 @@ object ChannelNames {
     }
 
     /** North American broadcast call sign, the only reliable key for local affiliates. */
-    fun callSign(raw: String): String? = callSign.findAll(raw).map { it.groupValues[1] }.firstOrNull { it !in notCallSigns }
+    fun callSign(raw: String): String? = if (raw.none { it == 'K' || it == 'W' }) null else callSign.findAll(raw).map { it.groupValues[1] }.firstOrNull { it !in notCallSigns }
 
     private val notCallSigns = setOf("WWE", "WEST", "WILD", "WORD", "WITH", "KIDS", "KISS", "WAR", "WEB", "KIX", "WOW")
 }
@@ -128,20 +148,19 @@ class ChannelMatcher(guide: Collection<GuideChannel>) {
             byBareId[bareId(tvgId)]?.best(country)?.let { return ChannelMatch(it, MatchMethod.ID, 0.97) }
         }
         val candidates = listOfNotNull(name, tvgName?.takeIf { it.isNotBlank() && it != name })
-        for (raw in candidates) {
-            val normalized = ChannelNames.normalize(raw)
+        val names = candidates.map(ChannelNames::normalize)
+        for (normalized in names) {
             val wanted = normalized.country ?: country
             byName[normalized.compact]?.filter { compatible(wanted, it) }?.map(Entry::channel)?.best(wanted)
                 ?.let { return ChannelMatch(it, MatchMethod.NAME, 0.95) }
         }
-        for (raw in candidates) {
-            val normalized = ChannelNames.normalize(raw)
-            val wanted = normalized.country ?: country
+        candidates.forEachIndexed { i, raw ->
+            val wanted = names[i].country ?: country
             if (wanted == null || wanted == "US" || wanted == "CA") ChannelNames.callSign(raw)?.let { sign ->
                 byCallSign[sign]?.best(wanted)?.let { return ChannelMatch(it, MatchMethod.CALL_SIGN, 0.9) }
             }
         }
-        for (raw in candidates) fuzzy(ChannelNames.normalize(raw), country)?.let { return it }
+        for (normalized in names) fuzzy(normalized, country)?.let { return it }
         return null
     }
 

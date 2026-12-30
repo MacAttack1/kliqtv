@@ -1,5 +1,7 @@
 package tv.kliq.app
 
+import kotlinx.coroutines.cancel
+import androidx.lifecycle.viewModelScope
 import android.app.Activity
 import android.content.Context
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -132,7 +134,7 @@ class UiRig(private val rule: ComposeContentTestRule, private val form: FormFact
     fun anythingFocused(where: String) = try { rule.waitUntil(5_000) { rule.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() } } catch (e: ComposeTimeoutException) { shot("failure-${System.currentTimeMillis() % 100000}"); throw AssertionError("Nothing has focus on $where") }
     fun type(tag: String, text: String) { if (form.isTv) press(KeyEvent.KEYCODE_DPAD_CENTER); rule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(tag))).performTextInput(text); if (form.isTv) press(KeyEvent.KEYCODE_BACK); rule.waitForIdle() }
     @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class) fun shot(name: String) { rule.waitForIdle(); captureScreenRoboImage("build/screens/$group-$name.png") }
-    override fun close() { rule.runOnUiThread { if (::app.isInitialized) app.live.stop() }; graph.db.close(); web.close() }
+    override fun close() { rule.runOnUiThread { if (::app.isInitialized) { app.live.stop(); app.viewModelScope.cancel() }; graph.scope.cancel() }; graph.db.close(); web.close() }
 }
 
 /** Made-up channels and listings. No real broadcaster appears in tests or store pictures. */

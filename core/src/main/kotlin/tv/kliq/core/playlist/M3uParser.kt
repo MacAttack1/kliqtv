@@ -36,9 +36,9 @@ class NotAPlaylistException(message: String) : Exception(message)
  */
 object M3uParser {
     private const val MAX_LINE = 64 * 1024
-    private val onDemandPath = Regex("/(movie|series)/", RegexOption.IGNORE_CASE)
-    private val onDemandExtension = Regex("\\.(mp4|mkv|avi|mov|wmv|flv|m4v)(\\?.*)?$", RegexOption.IGNORE_CASE)
-    private val playableScheme = Regex("^(https?|rtmps?|rtsp|rtp|udp)://\\S+", RegexOption.IGNORE_CASE)
+    // Plain string checks, because regexes are slow on Android and these run for every line.
+    private val onDemandExtensions = listOf(".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".m4v")
+    private val schemes = listOf("http://", "https://", "rtmp://", "rtmps://", "rtsp://", "rtp://", "udp://")
 
     fun parse(reader: Reader, sourceUrl: String? = null, onEntry: (M3uEntry) -> Unit): M3uSummary {
         val input = reader as? BufferedReader ?: BufferedReader(reader, 32 * 1024)
@@ -96,7 +96,7 @@ object M3uParser {
                     val (url, headers) = splitHeaders(line)
                     val info = pending
                     when {
-                        !playableScheme.matches(url) -> if (sawHeader || info != null) invalid++
+                        !isPlayable(url) -> if (sawHeader || info != null) invalid++
                         isOnDemand(url) -> onDemand++
                         else -> {
                             val a = info?.attributes.orEmpty()
@@ -191,7 +191,13 @@ object M3uParser {
 
     private fun decode(value: String) = runCatching { java.net.URLDecoder.decode(value.replace("+", "%2B"), "UTF-8") }.getOrDefault(value)
 
-    private fun isOnDemand(url: String) = onDemandPath.containsMatchIn(url) || onDemandExtension.containsMatchIn(url)
+    private fun isPlayable(url: String) = schemes.any { url.length > it.length && url.startsWith(it, true) } && url.none(Char::isWhitespace)
+
+    private fun isOnDemand(url: String): Boolean {
+        if (url.contains("/movie/", true) || url.contains("/series/", true)) return true
+        val path = url.substringBefore('?')
+        return onDemandExtensions.any { path.endsWith(it, true) }
+    }
 
     private fun singleStreamName(url: String): String {
         val path = url.substringBefore('?').trimEnd('/')
