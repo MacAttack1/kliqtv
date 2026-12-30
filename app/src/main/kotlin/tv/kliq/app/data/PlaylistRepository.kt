@@ -68,7 +68,22 @@ class PlaylistRepository(
     val playlists: Flow<List<PlaylistEntity>> = db.playlists().observeAll()
 
     /** Checks and imports a new playlist. Nothing is kept when the first import fails. */
-    suspend fun add(input: PlaylistInput): PlaylistEntity {
+    suspend fun add(input: PlaylistInput): PlaylistEntity = when (input) {
+        is PlaylistInput.Url -> tryEach(input.url) { addOnce(input.copy(url = it)) }
+        is PlaylistInput.Xtream -> tryEach(input.server) { addOnce(input.copy(server = it)) }
+        is PlaylistInput.LocalFile -> addOnce(input)
+    }
+
+    /** Runs [block] with the typed address, and with the other of http and https when it named neither and got no answer. */
+    private suspend fun <T> tryEach(typed: String, block: suspend (String) -> T): T {
+        val addresses = AddressInput.candidates(typed).ifEmpty { throw FriendlyException(Problem.HOST_NOT_FOUND) }
+        try { return block(addresses[0]) } catch (first: FriendlyException) {
+            if (addresses.size == 1 || first.problem !in NO_ANSWER) throw first
+            try { return block(addresses[1]) } catch (second: FriendlyException) { throw if (second.problem in NO_ANSWER) first else second }
+        }
+    }
+
+    private suspend fun addOnce(input: PlaylistInput): PlaylistEntity {
         val count = db.playlists().count()
         val draft = when (input) {
             is PlaylistInput.Url -> { val url = address(input.url); entity(input.name, PlaylistType.M3U_URL, PlaylistSecret(url), Uri.parse(url).host.orEmpty()) }
@@ -89,9 +104,10 @@ class PlaylistRepository(
     suspend fun edit(id: Long, name: String, secret: PlaylistSecret?) {
         val current = db.playlists().get(id) ?: return
         if (secret == null) return db.playlists().rename(id, name.ifBlank { current.name })
-        val url = address(secret.url)
-        db.playlists().update(current.copy(name = name.ifBlank { current.name }, secret = secrets.seal(secret.copy(url = url).encode()), host = Uri.parse(url).host.orEmpty()))
-        refresh(id)
+        tryEach(secret.url) { url ->
+            db.playlists().update(current.copy(name = name.ifBlank { current.name }, secret = secrets.seal(secret.copy(url = url).encode()), host = Uri.parse(url).host.orEmpty()))
+            refresh(id)
+        }
     }
 
     fun secretOf(playlist: PlaylistEntity): PlaylistSecret? = secrets.open(playlist.secret)?.let(PlaylistSecret::decode)
@@ -261,7 +277,7 @@ class PlaylistRepository(
 
     private fun PlaylistSecret.account() = XtreamAccount(url, username, password)
 
-    private companion object { const val BATCH = 400; const val TAG = "KliqPlaylist" }
+    private companion object { const val BATCH = 400; const val TAG = "KliqPlaylist"; val NO_ANSWER = setOf(Problem.REFUSED, Problem.TLS, Problem.TIMEOUT, Problem.NOT_FOUND, Problem.SERVER) }
 }
 
 private class Known(val id: Long, val addedAt: Long, val content: Int)

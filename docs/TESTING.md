@@ -1,6 +1,6 @@
 # Testing
 
-Results are from December 30, 2026, version 0.1.0.
+Results are from December 30, 2026, version 0.1.1.
 
 ## Automated tests
 

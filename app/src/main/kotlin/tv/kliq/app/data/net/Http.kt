@@ -28,6 +28,7 @@ enum class Problem(val message: String) {
     TIMEOUT("The server took too long to answer. Try again in a moment."),
     TLS("A secure connection could not be made. If your provider uses http://, enter the address that way."),
     LOGIN("The user name or password was not accepted."),
+    BLOCKED("The provider's server turned the app away. The login may be wrong, or the provider may block this app or your network."),
     EXPIRED("This account has expired. Contact your provider."),
     DISABLED("This account is switched off. Contact your provider."),
     NOT_FOUND("Nothing was found at that address. Ask your provider for the current one."),
@@ -56,7 +57,8 @@ enum class Problem(val message: String) {
         }
 
         fun ofStatus(code: Int): Problem = when (code) {
-            401, 403 -> LOGIN
+            401 -> LOGIN
+            403, 406, 444, 451 -> BLOCKED
             404, 410 -> NOT_FOUND
             408, 504 -> TIMEOUT
             else -> SERVER

@@ -9,7 +9,7 @@ KLIQ TV is a player. It comes with no channels, subscriptions or streams. Viewer
 | Android | 7.0 (API 24) and newer, targets API 36 |
 | Size | about 3.7 MB |
 | Languages | English, Spanish, French, German, Portuguese |
-| Status | version 0.1.0, not yet released. See [docs/STATUS.md](docs/STATUS.md) |
+| Status | version 0.1.1, not yet released. See [docs/STATUS.md](docs/STATUS.md) |
 
 ## Build
 

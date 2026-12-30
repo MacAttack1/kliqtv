@@ -92,5 +92,16 @@ object AddressInput {
         return Result.Valid("$effective://$rest", effective == "https")
     }
 
+    /**
+     * Addresses to try, best guess first. Without a scheme the first one is only a guess, so the
+     * other follows it. An address typed with https:// is never tried without encryption.
+     */
+    fun candidates(raw: String): List<String> {
+        val first = (normalize(raw) as? Result.Valid)?.url ?: return emptyList()
+        if (raw.contains("://")) return listOf(first)
+        val rest = first.substringAfter("://")
+        return listOf(first, if (first.startsWith("https")) "http://$rest" else "https://$rest")
+    }
+
     internal fun decode(value: String): String = runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
 }

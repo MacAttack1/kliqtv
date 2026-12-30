@@ -107,6 +107,9 @@ class PlaylistTest {
         assertEquals("http://192.168.1.5/x", url("http://192.168.1.5/x")); assertEquals("http://localhost:80/a", url("http://localhost:80/a"))
         assertEquals(AddressInput.Reason.EMPTY, why("  ")); assertEquals(AddressInput.Reason.UNSUPPORTED_SCHEME, why("ftp://h.example"))
         assertEquals(AddressInput.Reason.NO_HOST, why("playlist")); assertEquals(AddressInput.Reason.CONTAINS_SPACE, why("h.example/a b"))
+        assertEquals(listOf("https://h.example", "http://h.example"), AddressInput.candidates("h.example"))
+        assertEquals(listOf("http://h.example:8080", "https://h.example:8080"), AddressInput.candidates("h.example:8080"))
+        assertEquals("never drops encryption that was asked for", listOf("https://h.example"), AddressInput.candidates("https://h.example")); assertEquals(emptyList<String>(), AddressInput.candidates("nonsense"))
     }
 
     @Test fun `builds Xtream addresses`() {

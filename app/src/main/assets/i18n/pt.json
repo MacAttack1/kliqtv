@@ -5,6 +5,7 @@
 "The server refused the connection. Check the address and port.": "O servidor recusou a conexão. Verifique o endereço e a porta.",
 "The server took too long to answer. Try again in a moment.": "O servidor demorou demais para responder. Tente de novo em instantes.",
 "A secure connection could not be made. If your provider uses http://, enter the address that way.": "Não foi possível criar uma conexão segura. Se o seu provedor usa http://, digite o endereço assim.",
+"The provider's server turned the app away. The login may be wrong, or the provider may block this app or your network.": "O servidor do provedor recusou o aplicativo. O login pode estar errado, ou o provedor pode bloquear este aplicativo ou sua rede.",
 "The user name or password was not accepted.": "O nome de usuário ou a senha não foi aceito.",
 "This account has expired. Contact your provider.": "Esta conta expirou. Fale com o seu provedor.",
 "This account is switched off. Contact your provider.": "Esta conta está desativada. Fale com o seu provedor.",

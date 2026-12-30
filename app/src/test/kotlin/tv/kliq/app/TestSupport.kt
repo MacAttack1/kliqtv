@@ -47,7 +47,11 @@ class DataRig(var now: Long = 1_767_268_800_000L /* 2026-01-01T12:00Z */) : Auto
         start()
     }
     val secrets = FakeSecretBox()
-    private val downloader = Downloader(Http.client(), File(context.cacheDir, "t").apply { mkdirs() })
+    private val downloader = Downloader(Http.client().newBuilder().addInterceptor { chain ->
+        // "tv.example" is the test server over http, with nothing listening for https.
+        val url = chain.request().url
+        when { url.host != "tv.example" -> chain.proceed(chain.request()); url.isHttps -> throw java.net.ConnectException("refused"); else -> chain.proceed(chain.request().newBuilder().url(url.newBuilder().host(server.hostName).port(server.port).build()).build()) }
+    }.build(), File(context.cacheDir, "t").apply { mkdirs() })
     var registryJson = """{"schema":1,"revision":1,"updated":"","sources":[{"id":"us","name":"US","countries":["US"],"url":"https://e.example/us"},{"id":"gb","name":"GB","countries":["GB"],"url":"https://e.example/gb"},{"id":"gbx","name":"GB extra","countries":["GB"],"url":"https://e.example/x","priority":80}]}"""
     val registry = RegistryStore({ registryJson.replace("\"priority\"", "\"priority\"").replace("\"url\":\"https://e.example/us\"", "\"url\":\"https://e.example/us\",\"priority\":50").replace("\"url\":\"https://e.example/gb\"", "\"url\":\"https://e.example/gb\",\"priority\":50") }, File(context.cacheDir, "registry-${System.nanoTime()}"), "https://e.example/r", downloader)
     val playlists = PlaylistRepository(db, secrets, downloader, context.contentResolver, File(context.filesDir, "playlists")) { now }

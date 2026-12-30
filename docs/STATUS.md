@@ -1,6 +1,6 @@
 # Status
 
-Updated December 30, 2026. Version 0.1.0, not yet released.
+Updated December 30, 2026. Version 0.1.1, not yet released.
 
 ## Roadmap
 

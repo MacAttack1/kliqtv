@@ -68,7 +68,7 @@ class PlaylistImportTest {
 
     @Test fun `a playlist that cannot load is not added`() = runBlocking<Unit> {
         assertEquals(Problem.NOT_FOUND, problem { rig.playlists.add(PlaylistInput.Url("x", rig.url("/none"))) })
-        rig.routes["/auth"] = { MockResponse(code = 403) }; assertEquals(Problem.LOGIN, problem { rig.playlists.add(PlaylistInput.Url("x", rig.url("/auth"))) })
+        rig.routes["/auth"] = { MockResponse(code = 401) }; assertEquals(Problem.LOGIN, problem { rig.playlists.add(PlaylistInput.Url("x", rig.url("/auth"))) })
         assertEquals(Problem.HOST_NOT_FOUND, problem { rig.playlists.add(PlaylistInput.Url("x", "nonsense")) })
         assertTrue(rig.playlists.playlists.first().isEmpty())
     }
@@ -79,6 +79,16 @@ class PlaylistImportTest {
         assertFalse(dump(), "s3cret" in dump()); assertFalse("alice" in dump())
         val raw = rig.db.playlists().all().single(); assertFalse("s3cret" in String(raw.secret, Charsets.ISO_8859_1))
         assertEquals(rig.url("/live/alice/s3cret/ESPN.ts"), rig.playlists.stream(rig.channels.ids(ChannelFilter.All)[0])!!.url)
+    }
+
+    @Test fun `an address without http or https finds the one that answers`() = runBlocking<Unit> {
+        rig.serve("/player_api.php", """{"user_info":{"auth":1,"status":"Active"}}"""); rig.serve("/player_api.php?get_live_categories", "[]"); rig.serve("/player_api.php?get_live_streams", """[{"num":1,"name":"CNN","stream_id":5}]""")
+        assertEquals("encryption that was asked for is kept", Problem.REFUSED, problem { rig.playlists.add(PlaylistInput.Xtream("TV", "https://tv.example", "alice", "s3cret")) }); assertEquals(0, rig.requests.size)
+        val p = rig.playlists.add(PlaylistInput.Xtream("TV", "tv.example", "alice", "s3cret"))
+        assertEquals("http://tv.example", rig.playlists.secretOf(p)?.url); assertEquals(1, p.channelCount); assertEquals(1, rig.playlists.playlists.first().size)
+        rig.playlists.edit(p.id, "TV", PlaylistSecret("tv.example", "alice", "s3cret")); assertEquals("http://tv.example", rig.playlists.secretOf(rig.playlists.playlists.first().single())?.url)
+        rig.serve("/player_api.php", """{"user_info":{"auth":0}}"""); assertEquals("the useful answer is shown", Problem.LOGIN, problem { rig.playlists.add(PlaylistInput.Xtream("B", "tv.example", "alice", "wrong")) })
+        rig.routes["/player_api.php"] = { MockResponse(code = 403) }; assertEquals(Problem.BLOCKED, problem { rig.playlists.add(PlaylistInput.Xtream("B", "tv.example", "alice", "s3cret")) })
     }
 
     @Test fun `imports Xtream and builds both stream formats`() = runBlocking<Unit> {
