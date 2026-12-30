@@ -24,6 +24,7 @@ import tv.kliq.app.data.db.EpgMatchEntity
 import tv.kliq.app.data.db.EpgSourceEntity
 import tv.kliq.app.data.db.KliqDatabase
 import tv.kliq.app.data.db.ProgrammeEntity
+import tv.kliq.app.data.db.ProgrammeInsert
 import tv.kliq.app.data.db.SourceKind
 import tv.kliq.app.data.net.Downloader
 import tv.kliq.app.data.net.FriendlyException
@@ -228,27 +229,9 @@ class EpgRepository(
         private suspend fun flush() {
             if (batch.isEmpty()) return
             val ids = batch.mapTo(LinkedHashSet()) { it.epgChannelId }
-            db.withTransaction { for (id in ids) if (started.add(id)) dao.deleteFrom(id, from); insertMany(batch) }
+            db.withTransaction { for (id in ids) if (started.add(id)) dao.deleteFrom(id, from); ProgrammeInsert.run(db, batch) }
             written += batch.size
             batch.clear()
-        }
-
-        /** Android spends more time starting each statement than SQLite spends on a row, so rows go in a hundred at a time. */
-        private suspend fun insertMany(rows: List<ProgrammeEntity>) {
-            val full = rows.size - rows.size % ROWS
-            if (full > 0) db.openHelper.writableDatabase.compileStatement(INSERT_ROWS).use { st ->
-                for (at in 0 until full step ROWS) {
-                    st.clearBindings()
-                    for (i in 0 until ROWS) {
-                        val r = rows[at + i]; val b = i * COLUMNS
-                        st.bindLong(b + 1, r.epgChannelId); st.bindLong(b + 2, r.start); st.bindLong(b + 3, r.stop); st.bindString(b + 4, r.title)
-                        r.subtitle?.let { st.bindString(b + 5, it) }; r.description?.let { st.bindString(b + 6, it) }; r.category?.let { st.bindString(b + 7, it) }
-                        r.episode?.let { st.bindString(b + 8, it) }; r.artwork?.let { st.bindString(b + 9, it) }
-                    }
-                    st.executeInsert()
-                }
-            }
-            if (full < rows.size) dao.insertProgrammes(rows.subList(full, rows.size))
         }
 
         suspend fun finish() {
@@ -323,10 +306,6 @@ class EpgRepository(
     companion object {
         private const val TAG = "KliqGuide"
         private const val BATCH = 800
-        private const val COLUMNS = 9
-        /** Older Android versions accept at most 999 values in one statement. */
-        private const val ROWS = 100
-        private val INSERT_ROWS = "INSERT OR IGNORE INTO programmes (epgChannelId, start, stop, title, subtitle, description, category, episode, artwork) VALUES " + List(ROWS) { "(?,?,?,?,?,?,?,?,?)" }.joinToString(",")
         private const val HOUR = 3_600_000L
         /** Set by hand, so registry updates leave it alone. */
         const val PREFERRED = 1

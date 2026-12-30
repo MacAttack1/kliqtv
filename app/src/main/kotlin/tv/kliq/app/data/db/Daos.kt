@@ -29,7 +29,6 @@ interface PlaylistDao {
     suspend fun markSuccess(id: Long, at: Long, channels: Int, skipped: Int, expiresAt: Long?)
 }
 
-data class ExistingChannel(val id: Long, val key: String, val addedAt: Long)
 
 @Dao
 interface ChannelDao {
@@ -46,8 +45,7 @@ interface ChannelDao {
     @Upsert suspend fun savePrefs(prefs: ChannelPrefsEntity)
     @Query("SELECT COUNT(*) FROM channels c JOIN playlists l ON l.id = c.playlistId WHERE c.present = 1 AND l.enabled = 1") fun observeCount(): Flow<Int>
 
-    @Query("SELECT id, `key`, addedAt FROM channels WHERE playlistId = :playlistId") suspend fun existing(playlistId: Long): List<ExistingChannel>
-    @Insert suspend fun insert(channels: List<ChannelEntity>)
+    @Query("SELECT * FROM channels WHERE playlistId = :playlistId AND id > :after ORDER BY id LIMIT :limit") suspend fun pageOf(playlistId: Long, after: Long, limit: Int): List<ChannelEntity>
     @Update suspend fun update(channels: List<ChannelEntity>)
     @Query("UPDATE channels SET present = 0 WHERE id IN (:ids)") suspend fun markAbsent(ids: List<Long>)
     @Query("""DELETE FROM channels WHERE playlistId = :playlistId AND present = 0 AND id NOT IN (SELECT channelId FROM channel_prefs)
@@ -148,7 +146,6 @@ interface EpgDao {
     @Query("SELECT DISTINCT m.epgChannelId FROM epg_matches m JOIN epg_channels e ON e.id = m.epgChannelId WHERE e.sourceId = :sourceId") suspend fun matchedIn(sourceId: Long): List<Long>
     @Query("SELECT COUNT(*) FROM epg_matches") fun observeMatchCount(): Flow<Int>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertProgrammes(programmes: List<ProgrammeEntity>)
     @Query("DELETE FROM programmes WHERE epgChannelId = :epgChannelId AND stop > :from") suspend fun deleteFrom(epgChannelId: Long, from: Long)
     @Query("DELETE FROM programmes WHERE id IN (SELECT id FROM programmes WHERE stop < :before LIMIT 2000)") suspend fun deleteOld(before: Long): Int
     @Query("DELETE FROM programmes WHERE id IN (SELECT id FROM programmes WHERE epgChannelId NOT IN (SELECT epgChannelId FROM epg_matches) LIMIT 2000)") suspend fun deleteUnmatched(): Int

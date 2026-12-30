@@ -10,6 +10,9 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import tv.kliq.app.data.db.ChannelEntity
+import tv.kliq.app.data.db.ChannelInsert
+import tv.kliq.core.category.Category
 import tv.kliq.app.data.ChannelFilter
 import tv.kliq.app.data.PlaylistInput
 import tv.kliq.app.data.PlaylistSecret
@@ -42,6 +45,16 @@ class PlaylistImportTest {
         // CNN disappears for a day and comes back with its favorite intact.
         rig.serve("/list", m3u("ABC", "FOX")); rig.playlists.refresh(p.id); assertEquals(emptyList<String>(), names(ChannelFilter.Favorites))
         rig.serve("/list", m3u("ABC", "CNN", "FOX")); rig.playlists.refresh(p.id); assertEquals(listOf("CNN"), names(ChannelFilter.Favorites))
+    }
+
+    @Test fun `bulk inserts store every column and a quiet refresh writes nothing`() = runBlocking<Unit> {
+        rig.serve("/list", m3u("ESPN", "CNN")); val p = rig.playlists.add(PlaylistInput.Url("Home", rig.url("/list")))
+        val full = ChannelEntity(playlistId = p.id, key = "k", name = "n", url = "u", providerId = "p", logo = "l", groupTitle = "g", number = 7, country = "US", category = Category.NEWS, tvgId = "t", tvgName = "tn", userAgent = "ua", referrer = "r", radio = true, position = 9, addedAt = 5, present = false)
+        ChannelInsert.run(rig.db, List(120) { full.copy(key = "k$it") }); val rows = rig.db.channels().pageOf(p.id, 0, 500).filter { it.key.startsWith("k") }
+        assertEquals(120, rows.size); rows.forEachIndexed { i, r -> assertEquals(full.copy(id = r.id, key = "k$i"), r) }
+        rig.playlists.refresh(p.id)
+        fun changes() = rig.db.openHelper.writableDatabase.query("SELECT total_changes()").use { it.moveToFirst(); it.getInt(0) }
+        val before = changes(); rig.playlists.refresh(p.id); assertTrue("only bookkeeping is written", changes() - before < 5)
     }
 
     @Test fun `a failed refresh keeps the channels and explains itself`() = runBlocking<Unit> {

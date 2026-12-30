@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tv.kliq.app.data.db.ChannelEntity
+import tv.kliq.app.data.db.ChannelInsert
 import tv.kliq.app.data.db.EpgSourceEntity
 import tv.kliq.app.data.db.KliqDatabase
 import tv.kliq.app.data.db.PlaylistEntity
@@ -191,14 +192,18 @@ class PlaylistRepository(
      * thread, hence the blocking bridge.
      */
     private inner class ChannelWriter(private val playlist: PlaylistEntity) {
-        private lateinit var existing: HashMap<String, tv.kliq.app.data.db.ExistingChannel>
+        private val existing = HashMap<String, Known>()
         private val identity = ChannelIdentity()
         private val inserts = ArrayList<ChannelEntity>(BATCH)
         private val updates = ArrayList<ChannelEntity>(BATCH)
         private val now = clock()
         var total = 0; private set
 
-        suspend fun begin() { existing = db.channels().existing(playlist.id).associateByTo(HashMap()) { it.key } }
+        /** Remembers a fingerprint of each saved channel, so a refresh writes only the ones that changed. */
+        suspend fun begin() {
+            var after = 0L
+            while (true) { val page = db.channels().pageOf(playlist.id, after, 500); if (page.isEmpty()) break; page.forEach { existing[it.key] = Known(it.id, it.addedAt, it.hashCode()) }; after = page.last().id }
+        }
 
         fun add(name: String, url: String, providerId: String?, logo: String?, group: String?, number: Int?, tvgId: String?, tvgName: String?, tvgCountry: String?, userAgent: String?, referrer: String?, radio: Boolean) {
             if (Thread.interrupted()) throw InterruptedException()
@@ -209,12 +214,12 @@ class PlaylistRepository(
                 country = ChannelCountry.detect(name, group, tvgId, tvgCountry), category = CategoryClassifier.classify(group, name), tvgId = tvgId, tvgName = tvgName,
                 userAgent = userAgent, referrer = referrer, radio = radio, position = total++, addedAt = known?.addedAt ?: now, present = true,
             )
-            if (known == null) inserts += row else updates += row
+            if (known == null) inserts += row else if (known.content != row.hashCode()) updates += row
             if (inserts.size + updates.size >= BATCH) runBlocking { flush() }
         }
 
         private suspend fun flush() {
-            db.withTransaction { db.channels().insert(inserts); db.channels().update(updates) }
+            db.withTransaction { ChannelInsert.run(db, inserts); db.channels().update(updates) }
             inserts.clear(); updates.clear()
         }
 
@@ -258,3 +263,5 @@ class PlaylistRepository(
 
     private companion object { const val BATCH = 400; const val TAG = "KliqPlaylist" }
 }
+
+private class Known(val id: Long, val addedAt: Long, val content: Int)
