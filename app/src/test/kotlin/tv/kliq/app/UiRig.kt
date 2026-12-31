@@ -103,7 +103,7 @@ class UiRig(private val rule: ComposeContentTestRule, private val form: FormFact
         if (form.isTv) leaveTouchMode()
         app = AppModel(application)
         rule.setContent { val s by app.settings.collectAsState(); s?.takeIf { shown.value }?.let { KliqTheme(it.theme, it.accent, form) { KliqApp(app, it, null) } } }
-        rule.waitUntil(30_000) { app.settings.value != null && app.live.ready }
+        until("the app is ready") { app.settings.value != null && app.live.ready }
         rule.waitForIdle()
         if (runBlocking { graph.db.playlists().count() } > 0) until("categories") { app.live.choices.groups.isNotEmpty() }
     }
