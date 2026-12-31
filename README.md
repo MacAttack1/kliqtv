@@ -13,7 +13,7 @@ KLIQ TV is a player. It comes with no channels, subscriptions or streams. Viewer
 
 ## Download
 
-**[Download KLIQ TV for Android](https://github.com/MacAttack1/kliqtv/releases/latest/download/kliq-tv.apk)** (Android 7 or newer: TVs, TV boxes, phones and tablets)
+**[Download KLIQ TV for Android](https://github.com/MacAttack1/kliqtv/releases/latest)**: open it and choose the `.apk` file under Assets (Android 7 or newer: TVs, TV boxes, phones and tablets)
 
 It is free. Allow your browser or file app to install apps when Android asks. On a TV, open the same link with the Downloader app. KLIQ TV tells you when a new version is ready.
 

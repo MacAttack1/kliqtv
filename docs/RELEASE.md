@@ -28,7 +28,7 @@ By hand:
 ./gradlew :app:assembleDirectRelease
 ```
 
-Create a release named `v<version>` from `main`, and attach `app/build/outputs/apk/direct/release/app-direct-release.apk` as `kliq-tv.apk`. Keep that file name, because the download link on the README depends on it.
+Create a release named `v<version>` from `main`, and attach `app/build/outputs/apk/direct/release/app-direct-release.apk` as `kliq-tv.apk`. The app finds the file by its `.apk` ending, so a browser renaming it to `kliq-tv.1.apk` does no harm.
 
 Or let GitHub do it: under Settings, Secrets and variables, Actions, add `KLIQ_KEYSTORE_BASE64` (from `base64 -w0 kliq-release.jks`), `KLIQ_STORE_PASSWORD`, `KLIQ_KEY_ALIAS` and `KLIQ_KEY_PASSWORD`. After that, pushing a tag such as `v0.2.1` tests, builds, signs and publishes it. Without the secrets the workflow does nothing.
 
