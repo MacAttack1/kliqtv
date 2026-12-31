@@ -29,8 +29,15 @@ data class PlaylistEntity(
     val lastAttempt: Long? = null,
     val lastError: String? = null,
     val channelCount: Int = 0,
-    val onDemandSkipped: Int = 0,
+    /** Movies and episodes seen among the channels of an M3U playlist. The column keeps the name it had when they were left out. */
+    @ColumnInfo(name = "onDemandSkipped") val onDemand: Int = 0,
     val expiresAt: Long? = null,
+    /** Movies and series load after the channels and may fail by themselves. */
+    val vodSuccess: Long? = null,
+    val vodAttempt: Long? = null,
+    val vodError: String? = null,
+    @ColumnInfo(defaultValue = "0") val movieCount: Int = 0,
+    @ColumnInfo(defaultValue = "0") val seriesCount: Int = 0,
 )
 
 @Entity(

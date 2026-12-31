@@ -49,8 +49,8 @@ import tv.kliq.app.ui.live.VideoSlot
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 
-fun tabName(t: Tab) = when (t) { Tab.HOME -> tr("Home"); Tab.LIVE -> tr("Live TV"); Tab.FAVORITES -> tr("Favorites"); Tab.SEARCH -> tr("Search"); Tab.SETTINGS -> tr("Settings") }
-private fun tabIcon(t: Tab): ImageVector = when (t) { Tab.HOME -> KIcons.Home; Tab.LIVE -> KIcons.Live; Tab.FAVORITES -> KIcons.Star; Tab.SEARCH -> KIcons.Search; Tab.SETTINGS -> KIcons.Settings }
+fun tabName(t: Tab) = when (t) { Tab.HOME -> tr("Home"); Tab.LIVE -> tr("Live TV"); Tab.MOVIES -> tr("Movies"); Tab.SERIES -> tr("Series"); Tab.FAVORITES -> tr("Favorites"); Tab.SEARCH -> tr("Search"); Tab.SETTINGS -> tr("Settings") }
+private fun tabIcon(t: Tab): ImageVector = when (t) { Tab.HOME -> KIcons.Home; Tab.LIVE -> KIcons.Live; Tab.MOVIES -> KIcons.Movie; Tab.SERIES -> KIcons.Series; Tab.FAVORITES -> KIcons.Star; Tab.SEARCH -> KIcons.Search; Tab.SETTINGS -> KIcons.Settings }
 
 val RailWidth = 64.dp
 
@@ -75,9 +75,12 @@ fun TvRail(selected: Tab, onSelect: (Tab) -> Unit, focus: FocusRequester, modifi
     }
 }
 
+/** Seven tabs do not fit a thumb on a narrow phone. Favorites and Settings open from the top of Home instead. */
+val PhoneTabs = listOf(Tab.HOME, Tab.LIVE, Tab.MOVIES, Tab.SERIES, Tab.SEARCH)
+
 @Composable
 fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) = Row(Modifier.fillMaxWidth().background(Kliq.colors.surface).navigationBarsPadding().height(64.dp)) {
-    Tab.entries.forEach { t -> TouchTab(t, t == selected, Modifier.weight(1f).fillMaxHeight()) { onSelect(t) } }
+    PhoneTabs.forEach { t -> TouchTab(t, t == selected || t == Tab.HOME && selected !in PhoneTabs, Modifier.weight(1f).fillMaxHeight()) { onSelect(t) } }
 }
 
 @Composable

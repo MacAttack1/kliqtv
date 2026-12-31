@@ -121,9 +121,29 @@ fun KSurface(
                 .drawWithContent { drawContent(); if (tick && (focused || selected)) tick(c.accent); if (outline && focused) drawOutline(shape.createOutline(size, layoutDirection, this), c.focus, style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx())) }
                 .semantics { this.role = role; if (selected) this.selected = true }
                 .then(if (onLongClick != null) Modifier.onPreviewKeyEvent { if (it.key == Key.Menu && it.type == KeyEventType.KeyUp) { onLongClick(); true } else false } else Modifier)
+                .then(if (enabled) Modifier.okKey(onLongClick, onClick) else Modifier)
                 .combinedClickable(source, if (Kliq.form.isTv) null else androidx.compose.material3.ripple(), enabled = enabled, onLongClick = onLongClick, onClick = onClick),
             content = content,
         )
+    }
+}
+
+/**
+ * OK on a remote. A click needs the press to begin here: while OK is still held, a menu that has just opened gets the
+ * repeats and the release, and must not take them for a click on its first line. Holding acts on Android's own long press.
+ */
+@Composable
+private fun Modifier.okKey(onLong: (() -> Unit)?, onClick: () -> Unit): Modifier {
+    val armed = remember { booleanArrayOf(false) }
+    return onFocusChanged { if (!it.isFocused) armed[0] = false }.onPreviewKeyEvent { e ->
+        if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+        val n = e.nativeKeyEvent
+        when {
+            e.type == KeyEventType.KeyDown && n.repeatCount == 0 -> armed[0] = true
+            e.type == KeyEventType.KeyDown && n.isLongPress && armed[0] && onLong != null -> { armed[0] = false; onLong() }
+            e.type == KeyEventType.KeyUp && armed[0] -> { armed[0] = false; if (!n.isCanceled) onClick() }
+        }
+        true
     }
 }
 

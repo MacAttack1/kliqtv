@@ -77,6 +77,18 @@ fun FocusScope(entry: FocusRequester = remember { FocusRequester() }, modifier: 
     }
 }
 
+/** Keeps room around the focused control while a remote scrolls, so the title above a row stays in view. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun TvScroll(content: @Composable () -> Unit) {
+    if (!Kliq.form.isTv) return content()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val spec = remember(density) { with(density) { val before = 60.dp.toPx(); val after = 28.dp.toPx(); object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+        override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float { val end = offset + size + after - containerSize; return if (offset < before) offset - before else if (end > 0) minOf(end, offset - before) else 0f }
+    } } }
+    CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec, content = content)
+}
+
 /**
  * Settings-style page. A TV shows the title and its explanation beside the list, which keeps rows at
  * a readable width. Touch screens get a title bar with Back.

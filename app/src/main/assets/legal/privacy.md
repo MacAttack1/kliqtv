@@ -8,7 +8,7 @@ KLIQ TV is a player for playlists you already have. It has no account, no ads an
 
 Your playlist addresses, usernames and passwords are encrypted with a key held by Android's keystore. They leave your device only as part of requests to the provider you entered.
 
-Your channels, favorites, groups, watch history, settings and TV guide are kept in the app's private storage. They are left out of Android backups, so they are not copied to another device or to a cloud backup.
+Your channels, movies, series, favorites, groups, watch history, settings and TV guide are kept in the app's private storage. They are left out of Android backups, so they are not copied to another device or to a cloud backup.
 
 If the app crashes, it writes a technical report to its private storage. Nobody sees it unless you open About and share it yourself.
 
@@ -16,9 +16,9 @@ If the app crashes, it writes a technical report to its private storage. Nobody 
 
 Like any internet request, each connection below shows your IP address and basic technical details to the server that answers it. Those servers have their own privacy policies.
 
-Your TV provider. The app downloads your playlist and plays channels from the addresses in it, and signs in with the details you entered. Some providers only offer unencrypted (http) addresses. With those, others on the network path could see the request, including your login. Use an https address when your provider has one.
+Your TV provider. The app downloads your playlist and plays channels, movies and series from the addresses in it, and signs in with the details you entered. Some providers only offer unencrypted (http) addresses. With those, others on the network path could see the request, including your login. Use an https address when your provider has one.
 
-Pictures. Channel logos load from the web addresses in your playlist, and programme pictures from the addresses in your TV guide. Those may belong to other companies.
+Pictures. Channel logos and posters load from the web addresses in your playlist or from your provider, and programme pictures from the addresses in your TV guide. Those may belong to other companies.
 
 TV guides. The app downloads the guides you turn on, from your provider or from the independent project named beside each guide. Guides are downloaded whole, so the publisher cannot tell which channels you have or watch.
 

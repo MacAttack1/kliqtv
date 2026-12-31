@@ -45,18 +45,24 @@ import tv.kliq.app.ui.live.ChannelActions
 import tv.kliq.app.ui.live.filterName
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
+import tv.kliq.app.data.VodFilter
+import tv.kliq.app.data.db.VodRow
+import tv.kliq.app.ui.vod.Shelf
+import tv.kliq.app.ui.vod.VodActions
+import tv.kliq.core.vod.VodKind
 
 /** Favorite channels in the person's own order, with the categories they pinned. */
 @Composable
 fun FavoritesScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
     val changes by app.graph.channels.changes.collectAsState(0)
-    var list by remember { mutableStateOf<List<ChannelNow>?>(null) }; var actions by remember { mutableStateOf<ChannelRow?>(null) }
+    var list by remember { mutableStateOf<List<ChannelNow>?>(null) }; var actions by remember { mutableStateOf<ChannelRow?>(null) }; var title by remember { mutableStateOf<VodRow?>(null) }
+    val vod = app.vod; LaunchedEffect(vod.version) { VodKind.entries.forEach { vod.loadShelf(it, VodFilter.Favorites) } }; val saved = VodKind.entries.filter { !vod.shelf(it, VodFilter.Favorites).isNullOrEmpty() }
     LaunchedEffect(changes, app.live.now) { val c = app.graph.channels; list = app.withGuide(c.rows(c.ids(ChannelFilter.Favorites).asList())) }
-    val items = list ?: return Box(Modifier.fillMaxSize())
+    val items = list?.takeIf { VodKind.entries.all { vod.shelf(it, VodFilter.Favorites) != null } } ?: return Box(Modifier.fillMaxSize())
     val tv = Kliq.form.isTv; val pinned = settings.favoriteFilters.map(ChannelFilter::parse)
     FocusScope(entry, Modifier.fillMaxSize()) {
-        if (items.isEmpty() && pinned.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) {
-            Notice(tr("No favorites yet"), if (tv) tr("Hold OK on any channel, then choose Add to favorites.") else tr("Press and hold any channel, then choose Add to favorites."), icon = KIcons.Star) { KButton(tr("Browse channels"), { app.browse(ChannelFilter.All) }, primary = true) }
+        if (items.isEmpty() && pinned.isEmpty() && saved.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) {
+            Notice(tr("No favorites yet"), if (tv) tr("Hold OK on any channel, movie or series, then choose Add to favorites.") else tr("Press and hold any channel, movie or series, then choose Add to favorites."), icon = KIcons.Star) { KButton(tr("Browse channels"), { app.browse(ChannelFilter.All) }, primary = true) }
         } else LazyVerticalGrid(GridCells.Adaptive(if (tv) 176.dp else 150.dp), Modifier.fillMaxSize(), rememberLazyGridState(), PaddingValues(start = if (tv) 40.dp else Space.l, end = if (tv) 32.dp else Space.l, top = if (tv) 32.dp else Space.m, bottom = Space.xxl), verticalArrangement = Arrangement.spacedBy(Space.m), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             item(key = "head", span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(bottom = Space.s), Arrangement.spacedBy(Space.m)) {
@@ -68,9 +74,11 @@ fun FavoritesScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
                 }
             }
             items(items, key = { it.channel.id }) { ChannelCard(it, app.live.now, "favorite:${it.channel.id}", { actions = it.channel }, Modifier) { app.live.choose(ChannelFilter.Favorites); app.watch(it.channel.id, true) } }
+            saved.forEach { kind -> item(key = kind, span = { GridItemSpan(maxLineSpan) }) { Shelf(app, if (kind == VodKind.MOVIE) tr("Movies") else tr("Series"), kind, VodFilter.Favorites, 0.dp, { title = it }, loaded = true) } }
         }
     }
     actions?.let { ChannelActions(app, it) { actions = null } }
+    title?.let { VodActions(app, it) { title = null } }
 }
 
 /** Reordering that works the same with a remote, a finger or a screen reader: pick, then move. */

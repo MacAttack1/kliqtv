@@ -33,6 +33,7 @@ import tv.kliq.core.playlist.M3uParser
 import tv.kliq.core.security.AddressInput
 import tv.kliq.core.security.CredentialMask
 import tv.kliq.core.security.Redactor
+import tv.kliq.core.vod.VodKind
 import tv.kliq.core.xtream.XtreamAccount
 import tv.kliq.core.xtream.XtreamDecoder
 import tv.kliq.core.xtream.XtreamEndpoints
@@ -53,7 +54,11 @@ data class PlaylistSecret(val url: String, val username: String = "", val passwo
 }
 
 /** A stream ready to open, with account details restored. Keep it in memory only. */
-data class PlayableStream(val channelId: Long, val name: String, val url: String, val alternateUrl: String?, val userAgent: String?, val referrer: String?)
+data class PlayableStream(
+    val channelId: Long, val name: String, val url: String, val alternateUrl: String?, val userAgent: String?, val referrer: String?,
+    /** A movie or episode: it has an end, a length and places to go back to. [channelId] is then the title's id. */
+    val onDemand: Boolean = false, val startMs: Long = 0, val key: String = "",
+)
 
 class PlaylistRepository(
     private val db: KliqDatabase,
@@ -65,6 +70,7 @@ class PlaylistRepository(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val refreshLock = Mutex()
+    private val vod = VodImport(db, downloader, clock)
     val playlists: Flow<List<PlaylistEntity>> = db.playlists().observeAll()
 
     /** Checks and imports a new playlist. Nothing is kept when the first import fails. */
@@ -121,24 +127,28 @@ class PlaylistRepository(
     suspend fun setRefreshHours(id: Long, hours: Int) = db.playlists().setRefreshHours(id, hours)
 
     suspend fun due(): List<PlaylistEntity> = db.playlists().all().filter {
-        it.enabled && it.refreshHours > 0 && it.type != PlaylistType.M3U_FILE && clock() - (it.lastAttempt ?: 0) >= it.refreshHours * 3_600_000L
+        // A new version of the app may ask for one more pass by clearing the time of the last one.
+        it.enabled && (it.lastAttempt == null || it.refreshHours > 0 && it.type != PlaylistType.M3U_FILE && clock() - it.lastAttempt >= it.refreshHours * 3_600_000L)
     }
+
+    /** Playlists whose channels are newer than their movies and series. */
+    suspend fun vodDue(): List<PlaylistEntity> = db.playlists().all().filter { it.enabled && it.lastSuccess != null && (it.vodSuccess ?: 0) < it.lastSuccess && clock() - (it.vodAttempt ?: 0) >= VOD_RETRY }
 
     suspend fun enabledRemote(): List<PlaylistEntity> = db.playlists().all().filter { it.enabled && it.type != PlaylistType.M3U_FILE }
 
-    /** Re-imports one playlist. On failure the channels already saved stay as they were. */
-    suspend fun refresh(id: Long): Unit = withContext(Dispatchers.IO) {
+    /** Re-imports one playlist. On failure the channels already saved stay as they were. [withVod] goes on to movies and series, which can take minutes. */
+    suspend fun refresh(id: Long, withVod: Boolean = false): Unit = withContext(Dispatchers.IO) {
         refreshLock.withLock {
             val playlist = db.playlists().get(id) ?: return@withLock
             try {
                 val secret = secretOf(playlist) ?: throw FriendlyException(Problem.LOCKED)
                 when (playlist.type) {
-                    PlaylistType.XTREAM -> importXtream(playlist, secret)
+                    PlaylistType.XTREAM -> { importXtream(playlist, secret); if (withVod) importVod(id, secret, null) }
                     PlaylistType.M3U_URL -> {
                         val download = downloader.toFile(secret.url)
-                        try { download.file!!.inputStream().use { importM3u(playlist, secret, it) } } finally { download.file?.delete() }
+                        try { download.file!!.inputStream().use { importM3u(playlist, secret, it) }; if (withVod) importVod(id, secret, download.file) } finally { download.file?.delete() }
                     }
-                    PlaylistType.M3U_FILE -> File(filesDir, secret.url).takeIf(File::exists)?.inputStream()?.use { importM3u(playlist, secret, it) } ?: throw FriendlyException(Problem.FILE)
+                    PlaylistType.M3U_FILE -> { val file = File(filesDir, secret.url).takeIf(File::exists) ?: throw FriendlyException(Problem.FILE); file.inputStream().use { importM3u(playlist, secret, it) }; if (withVod) importVod(id, secret, file) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -150,6 +160,38 @@ class PlaylistRepository(
             }
         }
     }
+
+    /** Brings in movies and series alone, for a playlist whose channels are already here. */
+    suspend fun refreshVod(id: Long, onlyIfDue: Boolean = false): Unit = withContext(Dispatchers.IO) {
+        refreshLock.withLock {
+            // Asked for twice, by the background check and by somebody opening Movies: the second finds the work done.
+            if (onlyIfDue && vodDue().none { it.id == id }) return@withLock
+            val playlist = db.playlists().get(id) ?: return@withLock; val secret = secretOf(playlist) ?: return@withLock
+            if (playlist.type != PlaylistType.M3U_URL) return@withLock importVod(id, secret, File(filesDir, secret.url))
+            val download = try { downloader.toFile(secret.url) } catch (e: CancellationException) { throw e } catch (e: Exception) { return@withLock vodFailed(id, e) }
+            try { importVod(id, secret, download.file) } finally { download.file?.delete() }
+        }
+    }
+
+    /** Never throws for a provider's fault, because the channels are fine without it. The playlist remembers what went wrong. */
+    private suspend fun importVod(id: Long, secret: PlaylistSecret, file: File?) {
+        val playlist = db.playlists().get(id) ?: return
+        try {
+            if (playlist.type == PlaylistType.XTREAM) vod.xtream(playlist, XtreamEndpoints(secret.account()))
+            else if (playlist.onDemand > 0 || playlist.movieCount + playlist.seriesCount > 0) (file?.takeIf(File::exists) ?: throw FriendlyException(Problem.FILE)).inputStream().use { vod.m3u(playlist, secret.url, it, mask(playlist, secret)) }
+            db.playlists().markVodSuccess(id, clock(), db.vod().count(id, VodKind.MOVIE), db.vod().count(id, VodKind.SERIES))
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { vodFailed(id, e) }
+    }
+
+    private suspend fun vodFailed(id: Long, e: Exception) {
+        val problem = Problem.of(e)
+        Log.w(TAG, "Movies and series failed: $problem ${Redactor.redact(e.message.orEmpty())}")
+        db.playlists().markVodFailed(id, clock(), problem.message, db.vod().count(id, VodKind.MOVIE), db.vod().count(id, VodKind.SERIES))
+    }
+
+    fun endpoints(playlist: PlaylistEntity) = XtreamEndpoints((secretOf(playlist) ?: throw FriendlyException(Problem.LOCKED)).account())
+    fun unmask(playlist: PlaylistEntity, url: String): String = mask(playlist, secretOf(playlist) ?: throw FriendlyException(Problem.LOCKED))?.unmask(url) ?: url
+    private fun mask(playlist: PlaylistEntity, secret: PlaylistSecret) = if (playlist.type == PlaylistType.M3U_URL) CredentialMask.fromPlaylistUrl(secret.url) else null
 
     suspend fun stream(channelId: Long): PlayableStream? = withContext(Dispatchers.IO) {
         val channel = db.channels().get(channelId) ?: return@withContext null
@@ -166,7 +208,7 @@ class PlaylistRepository(
     }
 
     private suspend fun importM3u(playlist: PlaylistEntity, secret: PlaylistSecret, raw: InputStream) {
-        val mask = if (playlist.type == PlaylistType.M3U_URL) CredentialMask.fromPlaylistUrl(secret.url) else null
+        val mask = mask(playlist, secret)
         val writer = ChannelWriter(playlist)
         writer.begin()
         val summary = XmltvParser.maybeGunzip(raw).reader().use { reader ->
@@ -176,7 +218,7 @@ class PlaylistRepository(
         }
         if (summary.channels == 0) throw FriendlyException(Problem.EMPTY)
         syncPlaylistGuides(playlist, summary.epgUrls)
-        writer.finish(summary.onDemandSkipped, null)
+        writer.finish(summary.onDemand, null)
     }
 
     private suspend fun importXtream(playlist: PlaylistEntity, secret: PlaylistSecret) {
@@ -239,11 +281,11 @@ class PlaylistRepository(
             inserts.clear(); updates.clear()
         }
 
-        suspend fun finish(skipped: Int, expiresAt: Long?) = db.withTransaction {
+        suspend fun finish(onDemand: Int, expiresAt: Long?) = db.withTransaction {
             flush()
             existing.values.map { it.id }.chunked(500).forEach { db.channels().markAbsent(it) }
             db.channels().purgeAbsent(playlist.id)
-            db.playlists().markSuccess(playlist.id, clock(), total, skipped, expiresAt)
+            db.playlists().markSuccess(playlist.id, clock(), total, onDemand, expiresAt)
         }
     }
 
@@ -277,7 +319,7 @@ class PlaylistRepository(
 
     private fun PlaylistSecret.account() = XtreamAccount(url, username, password)
 
-    private companion object { const val BATCH = 400; const val TAG = "KliqPlaylist"; val NO_ANSWER = setOf(Problem.REFUSED, Problem.TLS, Problem.TIMEOUT, Problem.NOT_FOUND, Problem.SERVER) }
+    private companion object { const val BATCH = 400; const val TAG = "KliqPlaylist"; const val VOD_RETRY = 30 * 60_000L; val NO_ANSWER = setOf(Problem.REFUSED, Problem.TLS, Problem.TIMEOUT, Problem.NOT_FOUND, Problem.SERVER) }
 }
 
-private class Known(val id: Long, val addedAt: Long, val content: Int)
+internal class Known(val id: Long, val addedAt: Long, val content: Int)

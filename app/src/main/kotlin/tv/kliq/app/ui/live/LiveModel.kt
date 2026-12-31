@@ -145,7 +145,11 @@ class LiveModel(private val graph: AppGraph, private val scope: CoroutineScope, 
     }
 
     /** Marks pages for reload but keeps showing them, so the list never flashes empty. */
-    private fun invalidate() { generation++; loading.clear(); stale += pages.keys; pages.keys.toList().forEach(::load) }
+    private fun invalidate() {
+        // Pages still on their way are asked for again too. Their first answer is thrown away, and no row would ask twice.
+        val wanted = pages.keys + loading
+        generation++; loading.clear(); stale += pages.keys; wanted.forEach(::load)
+    }
 
     private suspend fun reloadIds(keepPlace: Boolean) {
         val anchor = if (keepPlace) ids.getOrNull(cursor) else null
@@ -214,7 +218,7 @@ class LiveModel(private val graph: AppGraph, private val scope: CoroutineScope, 
 
     fun recall() { previousChannel?.let { tune(it) } }
 
-    fun stop() { tuning?.cancel(); graph.player.stop(); playing = null; fullscreen = false; playingGuide = NowNext(null, null) }
+    fun stop() { tuning?.cancel(); if (playing != null) graph.player.stop(); playing = null; fullscreen = false; playingGuide = NowNext(null, null) }
 
     fun digit(value: Int) {
         typedNumber = (typedNumber + value).takeLast(5)

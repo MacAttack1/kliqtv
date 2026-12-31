@@ -54,7 +54,7 @@ class PlaylistTest {
 
     @Test fun `counts movies and series without importing them`() {
         val (items, summary) = parse("#EXTM3U\n#EXTINF:-1,Film\nhttp://h.example/movie/u/p/1.mkv\n#EXTINF:-1,Live\nhttp://h.example/live/u/p/2.ts\n#EXTINF:-1,Bad\nnot a url")
-        assertEquals(listOf("Live"), items.map { it.name }); assertEquals(1, summary.onDemandSkipped); assertEquals(1, summary.invalidSkipped)
+        assertEquals(listOf("Live"), items.map { it.name }); assertEquals(1, summary.onDemand); assertEquals(1, summary.invalidSkipped)
     }
 
     @Test fun `treats an HLS stream address as one channel`() {

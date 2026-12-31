@@ -39,7 +39,7 @@ import tv.kliq.app.work.RefreshWorker
 import tv.kliq.core.country.Countries
 import tv.kliq.core.country.Country
 
-const val COUNTRY_NOTE = "Countries decide which TV guides KLIQ TV looks for. They do not add channels, and they never remove any from your playlists."
+const val COUNTRY_NOTE = "Live TV, Movies and Series leave out what your playlists mark for other countries. Countries also decide which TV guides KLIQ TV looks for."
 
 /** Searchable, multiple-choice country list, shared by setup and settings. */
 fun LazyListScope.countryPicker(query: String, onQuery: (String) -> Unit, selected: Set<String>, onChange: (Set<String>) -> Unit) {

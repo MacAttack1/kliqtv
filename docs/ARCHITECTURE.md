@@ -3,7 +3,7 @@
 Two modules. `:core` is plain Kotlin with no Android in it, so the logic that is easiest to get wrong is tested in seconds on any computer. `:app` holds everything that touches Android.
 
 ```
-screens (ui)  ->  AppModel, LiveModel  ->  repositories (data)  ->  Room, OkHttp, files
+screens (ui)  ->  AppModel, LiveModel, VodModel  ->  repositories (data)  ->  Room, OkHttp, files
                          |                        |
                   PlaybackEngine (Media3)     core: parsers, matcher, policies
 ```
@@ -11,8 +11,8 @@ screens (ui)  ->  AppModel, LiveModel  ->  repositories (data)  ->  Room, OkHttp
 | Area | Where |
 |---|---|
 | Presentation | `app/ui`, one file per destination, shared parts in `ui/components`, tokens in `ui/theme` |
-| Domain rules | `core`: `playlist`, `epg`, `guide`, `category`, `country` |
-| Data | `app/data`: `PlaylistRepository`, `ChannelRepository`, `EpgRepository`, `Settings`, `data/db` |
+| Domain rules | `core`: `playlist`, `epg`, `guide`, `category`, `country`, `vod` |
+| Data | `app/data`: `PlaylistRepository`, `ChannelRepository`, `VodImport`, `VodRepository`, `EpgRepository`, `Settings`, `data/db` |
 | Playback | `app/playback/PlaybackEngine` |
 | Updates | `app/update`: does nothing in `play`, GitHub releases in `direct` |
 
@@ -21,6 +21,7 @@ screens (ui)  ->  AppModel, LiveModel  ->  repositories (data)  ->  Room, OkHttp
 ## Rules that keep it fast on a 1 GB TV
 
 - **Live TV holds ids, not channels.** A list of 10,000 channels is a `LongArray` of 80 KB. Rows load in pages of 30 around the viewer and are dropped again.
+- **Movies and series work the same way.** Posters load in pages, and at the size the screen needs.
 - **Guide data stays in the database.** The grid asks only for the hours and rows on screen.
 - **Files are streamed.** Playlists and XMLTV are parsed while they are read, and written in batches with many rows per statement. A refresh compares fingerprints and writes only what changed.
 - **Only matched listings are saved.** Programmes for channels the viewer does not have are skipped during parsing.
@@ -35,7 +36,7 @@ Channels have a stable key (`ChannelIdentity`), so favorites, custom names, logo
 ## TV guide
 
 1. `registry/epg-sources.json` lists sources by country. The app has a copy inside and fetches newer ones from GitHub.
-2. The chosen countries decide which sources are suggested. They never remove channels.
+2. The chosen countries decide which sources are suggested. They also limit which channels, movies and series are listed, which happens in the queries. Changing them never deletes anything.
 3. `EpgRepository` downloads a source with ETag and Last-Modified, then streams it through `XmltvParser`.
 4. `ChannelMatcher` pairs channels by manual choice, then id, exact name, US call sign, and near-identical name. Numbers must agree exactly, so ESPN never becomes ESPN 2, and every word needs a partner.
 5. A failed source keeps its saved listings, retries with growing delays and shows its state in Settings.
@@ -46,7 +47,7 @@ Addresses and logins are sealed with an AES-GCM key held by the Android keystore
 
 ## Database
 
-Room, version 1, schema in `app/schemas`. A change needs a new version, a migration and a test that runs it against the exported schema. There is deliberately no destructive fallback, because it would erase favorites.
+Room, version 2, schemas in `app/schemas`. A change needs a new version, a migration and a test that runs it against the exported schema. There is deliberately no destructive fallback, because it would erase favorites.
 
 ## Interface languages
 

@@ -156,7 +156,9 @@ fun PlaylistDetailPage(app: AppModel, id: Long) {
         item(key = "edit") { KRow(tr("Edit"), { app.push(Page.PlaylistForm(id)) }, icon = KIcons.Edit, detail = if (p.type == PlaylistType.M3U_FILE) tr("Name") else tr("Name and login")) }
         section(tr("About this playlist"))
         item(key = "count") { KRow(tr("Channels"), { app.live.choose(tv.kliq.app.data.ChannelFilter.Playlist(id)); app.open(Tab.LIVE) }, value = "%,d".format(p.channelCount), detail = tr("See them in Live TV")) }
-        if (p.onDemandSkipped > 0) note(tr("{0} in this playlist are left out. KLIQ TV plays live channels.", count(p.onDemandSkipped, "film or episode", "films and episodes")))
+        if (p.movieCount > 0) item(key = "movies") { KRow(tr("Movies"), { app.open(Tab.MOVIES) }, value = "%,d".format(p.movieCount)) }
+        if (p.seriesCount > 0) item(key = "series") { KRow(tr("Series"), { app.open(Tab.SERIES) }, value = "%,d".format(p.seriesCount)) }
+        if (p.vodError != null) item(key = "vodError") { InlineError(tr("Movies and series could not be loaded. {0}", tr(p.vodError)), Modifier.fillMaxWidth().padding(Space.s)) }
         p.expiresAt?.let { at -> item(key = "expiry") { KRow(tr("Account ends"), {}, value = java.text.DateFormat.getDateInstance().format(java.util.Date(at))) } }
         item(key = "delete") { KRow(tr("Delete playlist"), { deleting = true }, icon = KIcons.Delete, danger = true) }
     }

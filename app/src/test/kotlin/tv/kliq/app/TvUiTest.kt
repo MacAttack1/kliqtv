@@ -24,7 +24,7 @@ class TvUiTest {
     @After fun close() = rig.close()
 
     @Test fun `home, live list, guide and full screen by remote`() {
-        rig.seed(); rig.start(); rig.waitFor("Browse"); rig.shot("home-first")
+        rig.seed(); rig.start(); rig.waitFor("Browse channels"); rig.shot("home-first")
         rig.press(KEYCODE_DPAD_LEFT); rig.shot("rail"); rig.press(KEYCODE_DPAD_DOWN); rig.press(KEYCODE_DPAD_CENTER)
         rig.until("Live TV open") { rig.app.tab == Tab.LIVE }; rig.waitFor("North News"); rig.shot("live-list")
         rig.press(KEYCODE_DPAD_DOWN); rig.press(KEYCODE_DPAD_DOWN); assertEquals(2, rig.app.live.cursor)

@@ -3,7 +3,7 @@ package tv.kliq.core.playlist
 import java.io.BufferedReader
 import java.io.Reader
 
-/** One playable live entry of an M3U playlist. */
+/** One playable entry of an M3U playlist. */
 data class M3uEntry(
     val name: String,
     val url: String,
@@ -21,8 +21,8 @@ data class M3uEntry(
 
 data class M3uSummary(
     val channels: Int,
-    /** Movie and series files. KLIQ TV is a live TV player, so these are counted and reported, not imported. */
-    val onDemandSkipped: Int,
+    /** Movie and episode files, handed to their own callback. */
+    val onDemand: Int,
     val invalidSkipped: Int,
     /** Guide addresses the provider declared in the playlist header. */
     val epgUrls: List<String>,
@@ -40,7 +40,7 @@ object M3uParser {
     private val onDemandExtensions = listOf(".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".m4v")
     private val schemes = listOf("http://", "https://", "rtmp://", "rtmps://", "rtsp://", "rtp://", "udp://")
 
-    fun parse(reader: Reader, sourceUrl: String? = null, onEntry: (M3uEntry) -> Unit): M3uSummary {
+    fun parse(reader: Reader, sourceUrl: String? = null, onDemandEntry: ((M3uEntry) -> Unit)? = null, onEntry: (M3uEntry) -> Unit): M3uSummary {
         val input = reader as? BufferedReader ?: BufferedReader(reader, 32 * 1024)
         var channels = 0
         var onDemand = 0
@@ -97,11 +97,12 @@ object M3uParser {
                     val info = pending
                     when {
                         !isPlayable(url) -> if (sawHeader || info != null) invalid++
-                        isOnDemand(url) -> onDemand++
+                        isOnDemand(url) && onDemandEntry == null -> onDemand++
                         else -> {
+                            val movie = isOnDemand(url)
                             val a = info?.attributes.orEmpty()
                             val name = info?.title?.ifEmpty { null } ?: a["tvg-name"]?.ifEmpty { null } ?: singleStreamName(url)
-                            onEntry(
+                            (if (movie) onDemandEntry!! else onEntry)(
                                 M3uEntry(
                                     name = name.take(300),
                                     url = url,
@@ -117,7 +118,7 @@ object M3uParser {
                                     radio = a["radio"].equals("true", true),
                                 ),
                             )
-                            channels++
+                            if (movie) onDemand++ else channels++
                         }
                     }
                     reset()

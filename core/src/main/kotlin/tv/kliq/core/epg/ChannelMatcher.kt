@@ -32,7 +32,9 @@ object ChannelNames {
         "one" to "1", "two" to "2", "three" to "3", "four" to "4", "five" to "5", "six" to "6", "seven" to "7", "eight" to "8", "nine" to "9",
         "uno" to "1", "due" to "2", "deux" to "2", "zwei" to "2", "dos" to "2",
     )
-    private val countryAliases = mapOf("UK" to "GB", "USA" to "US", "ENG" to "GB", "CAN" to "CA", "AUS" to "AU", "GER" to "DE", "FRA" to "FR", "ESP" to "ES", "ITA" to "IT", "MEX" to "MX", "BRA" to "BR", "IND" to "IN")
+    private val countryAliases = mapOf("UK" to "GB", "USA" to "US", "ENG" to "GB", "CAN" to "CA", "AUS" to "AU", "GER" to "DE", "FRA" to "FR", "ESP" to "ES", "ITA" to "IT", "MEX" to "MX", "BRA" to "BR", "IND" to "IN",
+        "PRT" to "PT", "NED" to "NL", "NLD" to "NL", "POL" to "PL", "TUR" to "TR", "ROU" to "RO", "SWE" to "SE", "NOR" to "NO", "DNK" to "DK", "FIN" to "FI", "GRE" to "GR", "GRC" to "GR", "IRL" to "IE", "ALB" to "AL", "CZE" to "CZ", "HUN" to "HU",
+        "ARG" to "AR", "RUS" to "RU", "UKR" to "UA", "PAK" to "PK", "HRV" to "HR", "CRO" to "HR", "SRB" to "RS", "BEL" to "BE", "AUT" to "AT", "KSA" to "SA", "UAE" to "AE", "JPN" to "JP", "KOR" to "KR")
 
     fun normalize(raw: String): NormalizedName {
         val country = countryOf(raw)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,12 +44,21 @@ import tv.kliq.app.data.NowNext
 import tv.kliq.app.data.Settings
 import tv.kliq.app.data.db.ChannelRow
 import tv.kliq.app.data.db.PlaylistEntity
+import tv.kliq.app.data.db.VodRow
+import tv.kliq.app.data.VodFilter
+import tv.kliq.app.ui.components.KIconButton
+import tv.kliq.app.ui.components.KIcons
+import tv.kliq.app.ui.vod.Shelf
+import tv.kliq.app.ui.vod.VodActions
 import tv.kliq.app.ui.components.ChannelLogo
 import tv.kliq.app.ui.components.FocusScope
+import tv.kliq.app.ui.components.KButton
 import tv.kliq.app.ui.components.KChip
+import tv.kliq.app.ui.components.Notice
 import tv.kliq.app.ui.components.KSurface
 import tv.kliq.app.ui.components.ProgressLine
 import tv.kliq.app.ui.components.SectionTitle
+import tv.kliq.app.ui.components.TvScroll
 import tv.kliq.app.ui.components.Wordmark
 import tv.kliq.app.ui.components.mutedColor
 import tv.kliq.app.ui.live.ChannelActions
@@ -71,7 +81,7 @@ suspend fun AppModel.withGuide(rows: List<ChannelRow>): List<ChannelNow> {
     return rows.map { ChannelNow(it, it.epgChannelId?.let(guide::get) ?: NowNext(null, null)) }
 }
 
-fun homeSectionName(s: HomeSection) = when (s) { HomeSection.CONTINUE -> tr("Continue watching"); HomeSection.FAVORITES -> tr("Favorites"); HomeSection.RECENT -> tr("Recently watched"); HomeSection.ON_NOW -> tr("On now"); HomeSection.CATEGORIES -> tr("Browse"); HomeSection.ADDED -> tr("New in your playlists"); HomeSection.PLAYLISTS -> tr("Your playlists") }
+fun homeSectionName(s: HomeSection) = when (s) { HomeSection.CONTINUE -> tr("Continue watching"); HomeSection.FAVORITES -> tr("Favorites"); HomeSection.RECENT -> tr("Recently watched"); HomeSection.ON_NOW -> tr("On now"); HomeSection.CATEGORIES -> tr("Browse channels"); HomeSection.ADDED -> tr("New in your playlists"); HomeSection.PLAYLISTS -> tr("Your playlists"); HomeSection.WATCHING -> tr("Continue movies and series"); HomeSection.NEW_VOD -> tr("New movies and series") }
 
 private const val HOME_ROW = 20
 private const val ON_NOW_POOL = 80
@@ -80,7 +90,9 @@ private const val REFRESH_REST = 1_000L
 @Composable
 fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
     val changes by app.graph.channels.changes.collectAsState(0); val playlists by app.graph.playlists.playlists.collectAsState(null)
-    var data by remember { mutableStateOf<HomeData?>(null) }; var actions by remember { mutableStateOf<ChannelRow?>(null) }
+    var data by remember { mutableStateOf<HomeData?>(null) }; var actions by remember { mutableStateOf<ChannelRow?>(null) }; var title by remember { mutableStateOf<VodRow?>(null) }
+    LaunchedEffect(app.vod.version) { app.vod.loadShelf(null, VodFilter.Watching); app.vod.loadShelf(null, VodFilter.All) }
+    val leftOut by app.graph.channels.leftOut.collectAsState(0)
     // A guide or playlist import changes the database many times a second. Each load runs to its end and then
     // rests, so the screen fills at once during an import and costs little while it goes on.
     LaunchedEffect(Unit) { snapshotFlow { listOf(changes, app.live.now, playlists, app.live.choices.categories) }.conflate().collect {
@@ -98,13 +110,21 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
     } }
     val d = data ?: return SlowLoading()
     if (d.playlists.isEmpty()) { NoChannels(app, entry); return }
-    val tv = Kliq.form.isTv; val side = if (tv) 40.dp else Space.l
-    FocusScope(entry, Modifier.fillMaxSize()) {
+    val tv = Kliq.form.isTv; val side = if (tv) 40.dp else Space.l; val wide = railShown()
+    FocusScope(entry, Modifier.fillMaxSize()) { TvScroll {
         LazyColumn(Modifier.fillMaxSize().testTag("home"), rememberLazyListState(), PaddingValues(top = if (tv) 32.dp else Space.m, bottom = Space.xxl), verticalArrangement = Arrangement.spacedBy(if (tv) 26.dp else Space.xl)) {
-            if (!tv) item(key = "brand") { Wordmark(Modifier.padding(horizontal = side), 22.dp) }
+            if (!tv) item(key = "brand") { Row(Modifier.fillMaxWidth().padding(start = side, end = Space.s), verticalAlignment = Alignment.CenterVertically) {
+                Wordmark(height = 22.dp); Spacer(Modifier.weight(1f))
+                if (!wide) { KIconButton(KIcons.Star, tr("Favorites"), { app.open(Tab.FAVORITES) }); KIconButton(KIcons.Settings, tr("Settings"), { app.open(Tab.SETTINGS) }) }
+            } }
+            if (leftOut > 0 && d.rows.values.all { it.isEmpty() }) item(key = "countries") { Notice(tr("No channels from your countries"), tr("Your playlist marks all of its channels for other countries."), Modifier.padding(horizontal = side - Space.l), KIcons.Globe) {
+                KButton(tr("Change countries"), { app.push(Page.Countries) }, primary = true); KButton(tr("Show other countries"), { app.change { it.copy(showOtherCountries = true) } })
+            } }
             settings.homeSections.forEach { section ->
                 when (section) {
                     HomeSection.CONTINUE -> d.rows.getValue(section).firstOrNull()?.let { ch -> item(key = section) { ContinueCard(app, ch, Modifier.padding(horizontal = side), { actions = ch.channel }) { app.watch(ch.channel.id, true) } } }
+                    HomeSection.WATCHING -> if (!app.vod.shelf(null, VodFilter.Watching).isNullOrEmpty()) item(key = section) { Shelf(app, homeSectionName(section), null, VodFilter.Watching, side, { title = it }, loaded = true) }
+                    HomeSection.NEW_VOD -> if (!app.vod.shelf(null, VodFilter.All).isNullOrEmpty()) item(key = section) { Shelf(app, homeSectionName(section), null, VodFilter.All, side, { title = it }, loaded = true) }
                     HomeSection.CATEGORIES -> { val list = app.live.choices.categories.filter { ChannelFilter.Standard(it.category).key !in settings.hiddenFilters }.sortedBy { it.category.ordinal }
                         if (list.isNotEmpty()) item(key = section) { HomeRow(homeSectionName(section), side) { item(key = "all") { KChip(tr("All channels"), false, { app.browse(ChannelFilter.All) }) }; items(list, key = { it.category }) { KChip(categoryName(it.category), false, { app.browse(ChannelFilter.Standard(it.category)) }) } } } }
                     // With one playlist this row would repeat what Live TV already shows.
@@ -114,8 +134,9 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
             }
             d.starters.forEach { (category, list) -> item(key = "starter:$category") { HomeRow(categoryName(category), side) { items(list, key = { it.channel.id }) { ChannelCard(it, app.live.now, "$category:${it.channel.id}", { actions = it.channel }) { app.watch(it.channel.id, true) } } } } }
         }
-    }
+    } }
     actions?.let { ChannelActions(app, it) { actions = null } }
+    title?.let { VodActions(app, it) { title = null } }
 }
 
 /** Stays empty for a moment, because a spinner that flashes on every start feels slower than none. */

@@ -1,6 +1,6 @@
 # KLIQ TV
 
-A lightweight IPTV player for Android TV, Google TV, phones and tablets. Live TV and the program guide are one screen: browse a list or a guide grid while the picture keeps playing beside it.
+A lightweight IPTV player for Android TV, Google TV, phones and tablets. Live TV and the program guide are one screen: browse a list or a guide grid while the picture keeps playing beside it. Movies and series from your provider have their own tabs.
 
 KLIQ TV is a player. It comes with no channels, subscriptions or streams. Viewers add an M3U playlist, a playlist file or an Xtream login from their own provider.
 
@@ -9,7 +9,7 @@ KLIQ TV is a player. It comes with no channels, subscriptions or streams. Viewer
 | Android | 7.0 (API 24) and newer, targets API 36 |
 | Size | about 3.7 MB |
 | Languages | English, Spanish, French, German, Portuguese |
-| Status | version 0.2.0. See [docs/STATUS.md](docs/STATUS.md) |
+| Status | version 0.3.0. See [docs/STATUS.md](docs/STATUS.md) |
 
 ## Download
 
@@ -33,7 +33,7 @@ To try it without a TV provider, run the made-up one: `python3 -I tools/devserve
 
 | Path | Contents |
 |---|---|
-| `core/` | Plain Kotlin: playlist and guide parsers, channel matching, categories, guide windows |
+| `core/` | Plain Kotlin: playlist and guide parsers, channel matching, categories, countries, movie titles, guide windows |
 | `app/` | The Android app: database, downloads, player, screens |
 | `registry/epg-sources.json` | The list of free TV guides. Installed apps read it from here, so it changes without an app update |
 | `store/` | Google Play listing text and pictures |

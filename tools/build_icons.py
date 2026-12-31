@@ -3,8 +3,9 @@ import re, urllib.request, concurrent.futures as cf
 BASE = "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/{0}/materialsymbolsrounded/{0}{1}_24px.svg"
 ICONS = dict(Home="home", Live="live_tv", Star="star", StarFilled="star:fill1", Search="search", Settings="settings", Play="play_arrow:fill1", Pause="pause:fill1", Next="skip_next:fill1", Previous="skip_previous:fill1",
     List="view_list", Guide="calendar_view_day", Captions="closed_caption", Audio="graphic_eq", Aspect="aspect_ratio", Info="info", Expand="fullscreen", Collapse="fullscreen_exit", Add="add", Check="check", Close="close",
-    Delete="delete", Edit="edit", Refresh="refresh", Back="arrow_back", More="more_vert", Premium="workspace_premium", Globe="public", Link="link", File="description", Hide="visibility_off", Show="visibility", Up="keyboard_arrow_up", Down="keyboard_arrow_down",
-    Left="chevron_left", Right="chevron_right", Playlist="playlist_play", Clock="schedule", Warning="warning", Key="key", Palette="palette", Update="system_update_alt", Tune="tune", Pip="picture_in_picture_alt", Folder="folder", Pin="push_pin", Shield="shield")
+    Delete="delete", Edit="edit", Refresh="refresh", Back="arrow_back", More="more_vert", Globe="public", Link="link", File="description", Hide="visibility_off", Show="visibility", Up="keyboard_arrow_up", Down="keyboard_arrow_down",
+    Left="chevron_left", Right="chevron_right", Playlist="playlist_play", Clock="schedule", Warning="warning", Key="key", Palette="palette", Update="system_update_alt", Tune="tune", Pip="picture_in_picture_alt", Folder="folder", Pin="push_pin", Shield="shield",
+    Movie="movie", Series="video_library", Rewind="replay_10", Forward="forward_30", Restart="replay", Sort="sort", Category="category", Watched="check_circle")
 def get(v):
     n, _, f = v.partition(":")
     s = urllib.request.urlopen(BASE.format(n, "_" + f if f else "")).read().decode()

@@ -43,31 +43,31 @@ class PhoneUiTest {
         rig.waitFor("Add your playlist"); rig.shot("setup-3-playlist")
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(rig.web.url("/page")); tap("Add playlist"); rig.waitFor("did not return a playlist", exact = false); rig.shot("setup-3-error")
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(rig.web.url("/list")); rule.onAllNodesWithText("Add playlist").onFirst().performClick(); rig.waitFor("Your playlist is ready"); tap("Continue")
-        rig.waitFor("Comes with your playlist and is already on"); rig.shot("setup-4-guide"); tap("Skip for now"); rig.waitFor("You are all set"); rig.shot("setup-5-done"); tap("Go to Home"); rig.waitFor("Browse"); assertEquals(setOf("US", "GB"), rig.app.settings.value!!.countries)
+        rig.waitFor("Comes with your playlist and is already on"); rig.shot("setup-4-guide"); tap("Skip for now"); rig.waitFor("You are all set"); rig.shot("setup-5-done"); tap("Go to Home"); rig.waitFor("Browse channels"); assertEquals(setOf("US", "GB"), rig.app.settings.value!!.countries)
     }
 
     @Test fun `browse, play, guide, details and mini player`() {
         rig.seed(); rig.start(); rig.waitFor("On now"); rig.shot("home"); tap("Live TV"); rig.waitFor("North News"); rig.shot("live-list")
         tap("North Sport"); rig.until("playing") { rig.app.live.playing?.name == "North Sport" }; assertTrue(!rig.app.live.fullscreen); rig.shot("live-playing")
         tap("Guide"); assertEquals(LiveLayout.GUIDE, rig.app.live.layout); rig.waitFor("The Cartographer", exact = false); rig.shot("guide"); tapPart("The Cartographer"); rig.waitFor("Watch North Cinema"); rig.shot("guide-details")
-        rig.back(); tap("Settings"); rig.waitFor("Playlists"); assertEquals("keeps playing while using settings", "North Sport", rig.app.live.playing?.name); rig.shot("mini-player")
+        rig.back(); rig.go(tv.kliq.app.ui.Tab.SETTINGS); rig.waitFor("Playlists"); assertEquals("keeps playing while using settings", "North Sport", rig.app.live.playing?.name); rig.shot("mini-player")
         tap("Stop"); assertEquals(null, rig.app.live.playing)
     }
 
-    @Test fun `light theme and another accent`() { rig.seed(); rig.settings { it.copy(theme = ThemeMode.LIGHT, accent = Accent.TIDE) }; rig.start(); rig.waitFor("On now"); rig.shot("light-home"); tap("Live TV"); rig.waitFor("North News"); rig.shot("light-live"); tap("Settings"); rig.shot("light-settings") }
+    @Test fun `light theme and another accent`() { rig.seed(); rig.settings { it.copy(theme = ThemeMode.LIGHT, accent = Accent.TIDE) }; rig.start(); rig.waitFor("On now"); rig.shot("light-home"); tap("Live TV"); rig.waitFor("North News"); rig.shot("light-live"); rig.go(tv.kliq.app.ui.Tab.SETTINGS); rig.shot("light-settings") }
 
     @Test @Config(qualifiers = "w891dp-h411dp-land-xxhdpi") fun `a phone on its side shows video beside the list`() {
-        rig.seed(); rig.start(); rig.waitFor("On now"); rig.shot("side-home"); tap("Live TV"); tap("North Sport"); rig.until("playing") { rig.app.live.playing != null }; rig.waitFor("North News"); rig.shot("side-live"); tap("Guide"); rig.waitFor("The Cartographer", exact = false); rig.shot("side-guide"); tap("Settings"); rig.shot("side-settings")
+        rig.seed(); rig.start(); rig.waitFor("On now"); rig.shot("side-home"); tap("Live TV"); tap("North Sport"); rig.until("playing") { rig.app.live.playing != null }; rig.waitFor("North News"); rig.shot("side-live"); tap("Guide"); rig.waitFor("The Cartographer", exact = false); rig.shot("side-guide"); rig.go(tv.kliq.app.ui.Tab.SETTINGS); rig.shot("side-settings")
     }
 
     @Test fun `the language changes at once and fits`() {
-        rig.seed(); rig.start(); rig.waitFor("On now"); tap("Settings"); tapPart("Language"); rig.waitFor("Español"); tap("Español"); rig.waitFor("Ajustes"); rig.waitFor("Listas"); assertEquals("es", rig.app.settings.value?.language)
+        rig.seed(); rig.start(); rig.waitFor("On now"); rig.go(tv.kliq.app.ui.Tab.SETTINGS); tapPart("Language"); rig.waitFor("Español"); tap("Español"); rig.waitFor("Ajustes"); rig.waitFor("Listas"); assertEquals("es", rig.app.settings.value?.language)
         rig.settings { it.copy(language = "de") }; rig.waitFor("Einstellungen"); rig.shot("de-settings"); rule.runOnUiThread { rig.app.open(tv.kliq.app.ui.Tab.HOME) }; rig.waitFor("Läuft jetzt"); rig.shot("de-home"); rule.runOnUiThread { rig.app.open(tv.kliq.app.ui.Tab.LIVE) }; rig.waitFor("North News"); rig.shot("de-live");
         rig.settings { it.copy(language = null) }; rig.waitFor("All channels")
     }
 
     @Test fun `the legal pages open`() {
-        rig.seed(); rig.start(); tap("Settings"); rig.waitFor("Playlists"); rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("About")); tapPart("About")
+        rig.seed(); rig.start(); rig.go(tv.kliq.app.ui.Tab.SETTINGS); rig.waitFor("Playlists"); rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText("About")); tapPart("About")
         listOf("Privacy policy" to "What stays on your device", "Terms of service" to "What KLIQ TV is", "Open-source licenses" to "Apache License 2.0").forEach { (row, heading) -> tap(row); rig.waitFor(heading); rig.shot("legal-" + row.substringBefore(' ').lowercase()); rig.back(); rig.waitFor("Privacy policy") }
     }
 

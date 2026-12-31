@@ -1,6 +1,6 @@
 # Status
 
-Updated December 30, 2026. Version 0.2.0, on GitHub. Not yet on Google Play.
+Updated December 30, 2026. Version 0.3.0. 0.2.0 is on GitHub. Not yet on Google Play.
 
 ## Roadmap
 
@@ -14,6 +14,7 @@ Updated December 30, 2026. Version 0.2.0, on GitHub. Not yet on Google Play.
 | 6 Live TV: list and guide in one screen, preview, full screen, filters | done |
 | 7 Home, favorites, search, settings, personalization, languages | done |
 | 8 Premium | built, then removed: the app is completely free |
+| 8b Movies and series: import, own tabs, details, player that remembers your place, next episode | done in 0.3.0. Tested against a test provider, not yet a real one |
 | 9 Performance | done on an emulator, see [TESTING.md](TESTING.md) |
 | 10 Release: builds, documents, store listing | done, except the steps only the owner can take |
 
@@ -29,11 +30,13 @@ Updated December 30, 2026. Version 0.2.0, on GitHub. Not yet on Google Play.
 - Test on real devices: scrolling, channel change times, picture-in-picture, hardware decoding, remotes with different keys.
 - Have native speakers read the four translations. The legal texts are in English only.
 - Test DASH and RTSP with real streams.
+- Take the TV store pictures again. The ones in `store/tv` show the menu before Movies and Series were added.
 
 ## Known limits
 
-- Movies and series in a playlist are left out on purpose. The playlist page says how many.
-- No recording, reminders or catch-up TV. The app does not suggest otherwise.
+- A playlist needs at least one live channel. One with only movies is refused.
+- A channel, movie or category counts as foreign only when the playlist says so, for example "FR: TF1". Unmarked ones stay in the lists.
+- No recording, reminders, downloads or catch-up TV. The app does not suggest otherwise.
 - A guide for 10,000 channels takes about 140 MB of storage.
 
 ## Known bugs

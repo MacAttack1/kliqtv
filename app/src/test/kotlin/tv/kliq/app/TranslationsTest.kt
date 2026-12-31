@@ -24,7 +24,7 @@ class TranslationsTest {
     private fun used(): Set<String> {
         val call = Regex("""\btr\("((?:[^"\\]|\\.)*)""""); val note = Regex("""const val \w+_NOTE = "([^"]*)""""); val sentence = Regex(""""([A-Z][^"$]*\.)"""")
         fun find(dir: String, vararg r: Regex) = File(dir).walk().filter { it.extension == "kt" }.flatMap { f -> f.readText().let { t -> r.flatMap { it.findAll(t) } } }.map { it.groupValues[1].replace("\\\"", "\"") }
-        return (find("src/main/kotlin", call, note) + find("src/play/kotlin", sentence) + find("src/direct/kotlin", sentence) + Problem.entries.map { it.message } + listOf("channel", "channels", "source", "sources", "guide", "guides", "film or episode", "films and episodes", "Software", "Hardware when available")).toSet()
+        return (find("src/main/kotlin", call, note) + find("src/play/kotlin", sentence) + find("src/direct/kotlin", sentence) + Problem.entries.map { it.message } + listOf("channel", "channels", "source", "sources", "guide", "guides", "movie", "movies", "series", "Software", "Hardware when available")).toSet()
     }
 
     @Test fun `every language has every text with its slots`() {

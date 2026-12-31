@@ -55,7 +55,9 @@ class DataRig(var now: Long = 1_767_268_800_000L /* 2026-01-01T12:00Z */) : Auto
     var registryJson = """{"schema":1,"revision":1,"updated":"","sources":[{"id":"us","name":"US","countries":["US"],"url":"https://e.example/us"},{"id":"gb","name":"GB","countries":["GB"],"url":"https://e.example/gb"},{"id":"gbx","name":"GB extra","countries":["GB"],"url":"https://e.example/x","priority":80}]}"""
     val registry = RegistryStore({ registryJson.replace("\"priority\"", "\"priority\"").replace("\"url\":\"https://e.example/us\"", "\"url\":\"https://e.example/us\",\"priority\":50").replace("\"url\":\"https://e.example/gb\"", "\"url\":\"https://e.example/gb\",\"priority\":50") }, File(context.cacheDir, "registry-${System.nanoTime()}"), "https://e.example/r", downloader)
     val playlists = PlaylistRepository(db, secrets, downloader, context.contentResolver, File(context.filesDir, "playlists")) { now }
-    val channels = ChannelRepository(db) { now }
+    val countries = kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>())
+    val channels = ChannelRepository(db, countries) { now }
+    val vod = tv.kliq.app.data.VodRepository(db, playlists, downloader, countries) { now }
     val epg = EpgRepository(db, secrets, downloader, registry, clock = { now })
 
     fun url(path: String) = server.url(path).toString()

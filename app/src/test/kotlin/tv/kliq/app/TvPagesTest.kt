@@ -40,7 +40,7 @@ class TvPagesTest {
         rig.seed(); rig.start(); rig.go(Tab.LIVE); rig.waitFor("North News"); rig.press(KEYCODE_DPAD_LEFT); rig.waitFor("Show"); rig.shot("filters")
         rig.press(KEYCODE_DPAD_DOWN, 3); rig.press(KEYCODE_DPAD_CENTER); rig.until("a category is on") { rig.app.live.filter == ChannelFilter.Standard(Category.SPORTS) }
         rig.until("only sport") { rig.app.live.ids.size == 8 }; rig.waitFor("Harbour Sport"); rig.press(KEYCODE_DPAD_DOWN); assertEquals("the list has focus again", 1, rig.app.live.cursor)
-        rig.press(KEYCODE_DPAD_LEFT); rig.waitFor("Show"); rig.press(KEYCODE_DPAD_LEFT); rig.focused("Live TV"); rig.press(KEYCODE_DPAD_DOWN); rig.press(KEYCODE_DPAD_CENTER); rig.waitFor("No favorites yet")
+        rig.press(KEYCODE_DPAD_LEFT); rig.waitFor("Show"); rig.press(KEYCODE_DPAD_LEFT); rig.focused("Live TV"); rig.press(KEYCODE_DPAD_DOWN, 3); rig.press(KEYCODE_DPAD_CENTER); rig.waitFor("No favorites yet")
     }
 
     @Test fun `hold OK for actions, favorite, hide and edit`() {
@@ -55,6 +55,14 @@ class TvPagesTest {
         rig.go(Tab.LIVE); rig.waitFor("North News"); rig.press(KEYCODE_DPAD_CENTER); rig.until("playing") { rig.app.live.playing != null }; rig.press(KEYCODE_DPAD_CENTER); rig.until("full screen") { rig.app.live.fullscreen }; updater.state.value = found; rule.waitForIdle(); rule.onNodeWithText("KLIQ TV 9.0.0 is ready").assertDoesNotExist()
         rig.press(KEYCODE_BACK); rig.waitFor("KLIQ TV 9.0.0 is ready"); rig.shot("update"); rig.press(KEYCODE_BACK); rule.waitForIdle(); rule.onNodeWithText("KLIQ TV 9.0.0 is ready").assertDoesNotExist(); assertEquals(null, updater.installed)
         rule.runOnUiThread { rig.app.updateLater = null }; rig.waitFor("Update now"); rig.press(KEYCODE_DPAD_RIGHT); rig.focused("Update now"); rig.press(KEYCODE_DPAD_CENTER); rig.until("installing") { updater.installed == "9.0.0" }; assertEquals(Page.About, rig.app.pages.last())
+    }
+
+    @Test fun `rows asked for just before a refresh still arrive`() {
+        rig.seed(); rig.start(); rig.waitFor("On now"); val live = rig.app.live; val list = rig.app.live.ids.lastIndex
+        // One request each, then only waiting: a screen that has been drawn does not ask again either.
+        rule.runOnUiThread { assertEquals(null, live.row(list)); live.onSettings(tv.kliq.app.data.Settings(guideHours = 12)) }
+        val until = System.currentTimeMillis() + 1_500; rig.until("time to load") { System.currentTimeMillis() > until }
+        rule.runOnUiThread { assertTrue("the row is there", live.row(list) != null) }
     }
 
     @Test fun `long German texts fit on a TV`() {
@@ -78,7 +86,7 @@ class TvPagesTest {
     }
 
     @Test fun `search finds channels, programmes and categories`() {
-        rig.seed(); rig.start(); rig.go(Tab.SEARCH); rig.waitFor("Search channels and programmes"); rig.shot("search-empty"); rig.type("query", "sport"); rig.waitFor("Channels"); rig.waitFor("Categories"); rig.shot("search")
+        rig.seed(); rig.start(); rig.go(Tab.SEARCH); rig.waitFor("Search channels, movies and series"); rig.shot("search-empty"); rig.type("query", "sport"); rig.waitFor("Channels"); rig.waitFor("Categories"); rig.shot("search")
         rig.press(KEYCODE_DPAD_DOWN); rig.press(KEYCODE_DPAD_CENTER); rig.until("result plays") { rig.app.live.playing?.name?.contains("Sport") == true }
     }
 }

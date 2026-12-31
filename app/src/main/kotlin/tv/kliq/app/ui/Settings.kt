@@ -61,12 +61,13 @@ private fun startName(s: StartScreen) = when (s) { StartScreen.HOME -> tr("Home"
 
 @Composable
 fun SettingsScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
-    val playlists by app.graph.playlists.playlists.collectAsState(emptyList()); val sources by app.graph.epg.sources.collectAsState(emptyList())
+    val playlists by app.graph.playlists.playlists.collectAsState(emptyList()); val sources by app.graph.epg.sources.collectAsState(emptyList()); val leftOut by app.graph.channels.leftOut.collectAsState(0)
     PageScaffold(tr("Settings"), null, entry = entry) {
         app.updater?.let { u -> item(key = "update") { UpdateRow(app, onlyWhenAvailable = true) } }
         item(key = "playlists") { KRow(tr("Playlists"), { app.push(Page.Playlists) }, icon = KIcons.Playlist, value = playlists.size.toString(), detail = tr("Add, refresh and edit")) }
         item(key = "guide") { KRow(tr("TV guide"), { app.push(Page.GuideSources) }, icon = KIcons.Guide, value = count(sources.count { it.enabled }, "source"), detail = tr("Where listings come from")) }
         item(key = "countries") { KRow(tr("Countries"), { app.push(Page.Countries) }, icon = KIcons.Globe, value = countrySummary(settings.countries)) }
+        if (settings.countries.isNotEmpty()) item(key = "others") { KSwitchRow(tr("Show other countries"), settings.showOtherCountries, { v -> app.change { it.copy(showOtherCountries = v) } }, detail = if (leftOut > 0) tr("{0} left out now", count(leftOut, "channel")) else tr("Everything in your playlists, whatever its country")) }
         item(key = "playback") { KRow(tr("Playback"), { app.push(Page.Playback) }, icon = KIcons.Play, detail = tr("Picture size, audio, subtitles, buffering")) }
         item(key = "appearance") { KRow(tr("Appearance"), { app.push(Page.Appearance) }, icon = KIcons.Palette, detail = tr("Theme, accent color, lists")) }
         section(tr("Channels"))
@@ -77,7 +78,7 @@ fun SettingsScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
         item(key = "home") { KRow(tr("Home screen"), { app.push(Page.HomeLayout) }, icon = KIcons.Home, detail = tr("Choose and arrange its rows")) }
         item(key = "start") { KChoiceRow(tr("When KLIQ TV opens"), StartScreen.entries, settings.startScreen, ::startName, { v -> app.change { it.copy(startScreen = v) } }) }
         item(key = "wifi") { KSwitchRow(tr("Refresh on Wi-Fi only"), settings.refreshOnWifiOnly, { v -> app.change { it.copy(refreshOnWifiOnly = v) }; RefreshWorker.schedule(app.getApplication(), v) }, detail = tr("Applies to automatic updates")) }
-        item(key = "history") { KRow(tr("Clear watch history"), { app.launch { app.graph.channels.clearHistory() } }, icon = KIcons.Clock) }
+        item(key = "history") { KRow(tr("Clear watch history"), { app.launch { app.graph.channels.clearHistory(); app.graph.vod.clearHistory() } }, icon = KIcons.Clock) }
         item(key = "about") { KRow(tr("About"), { app.push(Page.About) }, icon = KIcons.Info, value = BuildConfig.VERSION_NAME) }
     }
 }

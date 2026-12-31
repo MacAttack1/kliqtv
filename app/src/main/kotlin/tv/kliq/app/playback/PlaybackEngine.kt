@@ -47,7 +47,7 @@ import tv.kliq.core.playback.Failure
 import tv.kliq.core.playback.Recovery
 import tv.kliq.core.playback.RecoveryPolicy
 
-enum class PlayPhase { IDLE, LOADING, PLAYING, PAUSED, RECOVERING, FAILED }
+enum class PlayPhase { IDLE, LOADING, PLAYING, PAUSED, RECOVERING, FAILED, ENDED }
 
 data class TrackOption(val id: String, val label: String, val language: String?, val selected: Boolean)
 
@@ -62,6 +62,8 @@ data class PlaybackState(
     val subtitlesOn: Boolean = false,
     val videoAspect: Float = 16f / 9f,
     val hasVideo: Boolean = true,
+    /** A movie or episode, with an end and a length. */
+    val onDemand: Boolean = false,
 )
 
 /**
@@ -92,6 +94,13 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
 
     /** Remote and headset next/previous buttons, routed to whichever screen owns the channel order. */
     var onSkip: ((forward: Boolean) -> Unit)? = null
+    /** The same buttons while a movie or episode plays. */
+    var onDemandSkip: ((forward: Boolean) -> Unit)? = null
+    /** Called every few seconds, and when a movie or episode is paused, left or ends. */
+    var onPlace: ((stream: PlayableStream, positionMs: Long, durationMs: Long) -> Unit)? = null
+    private var places: Job? = null
+    /** Where to open again after a dropped connection or time in the background. */
+    private var place = 0L
 
     fun applySettings(new: Settings) {
         settings = new
@@ -99,25 +108,39 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
     }
 
     fun play(target: PlayableStream, audioLanguage: String? = null, subtitleLanguage: String? = null) {
-        if (stream?.channelId == target.channelId && state.value.phase !in setOf(PlayPhase.IDLE, PlayPhase.FAILED)) { playerState.value?.play(); return }
-        noteWatched()
-        stream = target; openedAt = android.os.SystemClock.elapsedRealtime()
+        if (stream?.run { channelId == target.channelId && onDemand == target.onDemand && key == target.key } == true && state.value.phase !in setOf(PlayPhase.IDLE, PlayPhase.FAILED, PlayPhase.ENDED)) { playerState.value?.play(); return }
+        noteWatched(); notePlace()
+        stream = target; place = target.startMs; openedAt = android.os.SystemClock.elapsedRealtime()
         useAlternate = false
         policy = RecoveryPolicy()
         recovery?.cancel()
         if (builtFor != null && builtFor != settings.buffer || softwareDecoder) { softwareDecoder = false; tearDown() }
-        mutable.value = PlaybackState(channelId = target.channelId, phase = PlayPhase.LOADING, subtitlesOn = settings.subtitlesOn || subtitleLanguage != null)
+        mutable.value = PlaybackState(channelId = target.channelId, phase = PlayPhase.LOADING, subtitlesOn = settings.subtitlesOn || subtitleLanguage != null, onDemand = target.onDemand)
         ensurePlayer()
         applyTrackPreferences(audioLanguage, subtitleLanguage)
         open()
     }
 
-    fun retry() { val current = stream ?: return; stream = null; mutable.update { it.copy(phase = PlayPhase.IDLE) }; play(current) }
-    fun togglePlay() { playerState.value?.let { if (it.playWhenReady) it.pause() else { it.seekToDefaultPosition(); it.play() } } }
+    fun retry() { val current = stream?.copy(startMs = place) ?: return; stream = null; mutable.update { it.copy(phase = PlayPhase.IDLE) }; play(current) }
+    fun togglePlay() { playerState.value?.let { if (it.playWhenReady) it.pause() else { if (stream?.onDemand != true) it.seekToDefaultPosition(); it.play() } } }
+
+    // Movies and episodes
+
+    val positionMs get() = playerState.value?.takeIf { it.playbackState != Player.STATE_IDLE }?.currentPosition?.coerceAtLeast(0) ?: place
+    val durationMs get() = playerState.value?.duration?.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0
+    val bufferedMs get() = playerState.value?.bufferedPosition ?: 0
+    fun seekTo(ms: Long) { val p = playerState.value ?: return; if (stream?.onDemand != true) return; val end = durationMs; place = if (end > 0) ms.coerceIn(0, (end - 1_000).coerceAtLeast(0)) else ms.coerceAtLeast(0); p.seekTo(place) }
+
+    private fun notePlace() {
+        val s = stream?.takeIf { it.onDemand } ?: return; val p = playerState.value ?: return
+        if (p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_BUFFERING && p.currentPosition <= s.startMs) return
+        val end = durationMs; if (end <= 0) return
+        place = p.currentPosition; onPlace?.invoke(s, place, end)
+    }
     fun pause() { playerState.value?.pause() }
 
     fun stop() {
-        noteWatched()
+        noteWatched(); notePlace(); places?.cancel()
         recovery?.cancel(); watchdog?.cancel(); stability?.cancel()
         stream = null
         tearDown()
@@ -125,8 +148,8 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
     }
 
     /** Frees the decoder and network while the app is in the background. [resume] reopens the stream. */
-    fun suspendPlayback() { noteWatched(); recovery?.cancel(); watchdog?.cancel(); stability?.cancel(); tearDown() }
-    fun resume() { if (stream != null && playerState.value == null) { policy = RecoveryPolicy(); mutable.update { it.copy(phase = PlayPhase.LOADING, failure = null) }; ensurePlayer(); applyTrackPreferences(null, null); open() } }
+    fun suspendPlayback() { noteWatched(); notePlace(); places?.cancel(); recovery?.cancel(); watchdog?.cancel(); stability?.cancel(); tearDown() }
+    fun resume() { if (stream != null && playerState.value == null && state.value.phase != PlayPhase.ENDED) { policy = RecoveryPolicy(); mutable.update { it.copy(phase = PlayPhase.LOADING, failure = null) }; ensurePlayer(); applyTrackPreferences(null, null); open() } }
 
     fun selectAudio(id: String) = select(C.TRACK_TYPE_AUDIO, id)
     fun selectSubtitle(id: String?) {
@@ -157,13 +180,15 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
         val s = stream ?: return
         val url = currentUrl()
         val item = MediaItem.Builder().setUri(Uri.parse(url)).setMediaId(s.channelId.toString()).setMimeType(mime(url))
-            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setMaxPlaybackSpeed(1.02f).build())
+            .apply { if (!s.onDemand) setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setMaxPlaybackSpeed(1.02f).build()) }
             .setMediaMetadata(MediaMetadata.Builder().setTitle(s.name).build()).build()
         headers = buildMap { s.referrer?.let { put("Referer", it) }; s.userAgent?.let { put("User-Agent", it) } }
-        p.setMediaItem(item)
+        if (s.onDemand && place > 0) p.setMediaItem(item, place) else p.setMediaItem(item)
         p.prepare()
         p.play()
         startWatchdog()
+        places?.cancel()
+        if (s.onDemand) places = scope.launch { while (true) { delay(PLACE_EVERY); if (state.value.phase == PlayPhase.PLAYING) notePlace() } }
     }
 
     private var openedAt = 0L
@@ -216,10 +241,11 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
     private inner class SkippingPlayer(p: Player) : androidx.media3.common.ForwardingPlayer(p) {
         override fun getAvailableCommands(): Player.Commands = super.getAvailableCommands().buildUpon().addAll(COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM).build()
         override fun isCommandAvailable(command: Int) = availableCommands.contains(command)
-        override fun seekToNext() { onSkip?.invoke(true) }
-        override fun seekToNextMediaItem() { onSkip?.invoke(true) }
-        override fun seekToPrevious() { onSkip?.invoke(false) }
-        override fun seekToPreviousMediaItem() { onSkip?.invoke(false) }
+        private fun skip(forward: Boolean) { (if (stream?.onDemand == true) onDemandSkip else onSkip)?.invoke(forward) }
+        override fun seekToNext() = skip(true)
+        override fun seekToNextMediaItem() = skip(true)
+        override fun seekToPrevious() = skip(false)
+        override fun seekToPreviousMediaItem() = skip(false)
     }
 
     private fun tearDown() {
@@ -234,20 +260,23 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
         override fun onVideoSizeChanged(size: VideoSize) { if (size.height > 0) mutable.update { it.copy(videoAspect = size.width * size.pixelWidthHeightRatio / size.height) } }
         override fun onRenderedFirstFrame() { if (openedAt > 0) { Log.i(TAG, "Picture after ${android.os.SystemClock.elapsedRealtime() - openedAt} ms"); openedAt = 0 } }
         override fun onTracksChanged(tracks: Tracks) = readTracks(tracks)
-        override fun onPlayerError(error: PlaybackException) { Log.w(TAG, "Playback error ${error.errorCodeName}"); recover(classify(error)) }
+        // Closing a player on a slow device can report a timeout after the fact. It is not the stream's fault.
+        override fun onPlayerError(error: PlaybackException) { if (playerState.value !== p) return; Log.w(TAG, "Playback error ${error.errorCodeName}"); recover(classify(error)) }
 
         private fun refreshPhase() {
             if (playerState.value !== p) return
             val phase = when (p.playbackState) {
                 Player.STATE_READY -> if (p.playWhenReady) PlayPhase.PLAYING else PlayPhase.PAUSED
                 Player.STATE_BUFFERING -> if (state.value.phase == PlayPhase.RECOVERING) PlayPhase.RECOVERING else PlayPhase.LOADING
+                Player.STATE_ENDED if stream?.onDemand == true -> PlayPhase.ENDED
                 // A live stream that "ends" was dropped by the server.
                 Player.STATE_ENDED -> { recover(Failure.NETWORK); return }
                 else -> return
             }
             when (phase) {
                 PlayPhase.PLAYING -> { watchdog?.cancel(); if (watchedSince == 0L) watchedSince = android.os.SystemClock.elapsedRealtime(); stability?.cancel(); stability = scope.launch { delay(STABLE_AFTER); policy.onStable() } }
-                PlayPhase.PAUSED -> { stability?.cancel(); noteWatched() }
+                PlayPhase.PAUSED -> { stability?.cancel(); noteWatched(); notePlace() }
+                PlayPhase.ENDED -> { stability?.cancel(); watchdog?.cancel(); places?.cancel(); noteWatched(); notePlace(); place = 0 }
                 else -> { stability?.cancel(); startWatchdog() }
             }
             mutable.update { it.copy(phase = phase, failure = null) }
@@ -257,6 +286,8 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
     private fun recover(failure: Failure) {
         val current = stream ?: return
         watchdog?.cancel(); stability?.cancel(); recovery?.cancel()
+        // Reopen a movie where it broke off, not where it began.
+        if (current.onDemand) playerState.value?.currentPosition?.takeIf { it > 0 }?.let { place = it }
         when (val step = policy.next(failure, current.alternateUrl != null && !useAlternate)) {
             is Recovery.Retry -> { mutable.update { it.copy(phase = PlayPhase.RECOVERING, failure = failure) }; recovery = scope.launch { delay(step.delayMs); playerState.value?.stop(); open() } }
             Recovery.JumpToLive -> playerState.value?.run { seekToDefaultPosition(); prepare() }
@@ -316,7 +347,7 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
     private fun noteWatched() {
         val since = watchedSince; val id = state.value.channelId
         watchedSince = 0
-        if (since == 0L || id == null) return
+        if (since == 0L || id == null || stream?.onDemand == true) return
         val seconds = (android.os.SystemClock.elapsedRealtime() - since) / 1000
         if (seconds >= MIN_WATCH) onWatched(id, seconds)
     }
@@ -327,5 +358,5 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
         else -> mime?.substringAfter('/')
     }
 
-    private companion object { const val TAG = "KliqPlayer"; const val STALL_TIMEOUT = 20_000L; const val STABLE_AFTER = 30_000L; const val MIN_WATCH = 10L }
+    private companion object { const val TAG = "KliqPlayer"; const val STALL_TIMEOUT = 20_000L; const val STABLE_AFTER = 30_000L; const val MIN_WATCH = 10L; const val PLACE_EVERY = 10_000L }
 }

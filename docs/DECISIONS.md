@@ -10,13 +10,19 @@ Each entry gives the choice, then why.
 
 **OkHttp without Retrofit or Ktor.** The app makes four kinds of requests. Media3 and Coil share the same client and connection pool.
 
-**No navigation library.** There are five tabs and one stack of pages. A list in `AppModel` covers it and gives full control over where TV focus returns.
+**No navigation library.** There are seven tabs and one stack of pages. A list in `AppModel` covers it and gives full control over where TV focus returns.
 
 **No `tv-material`.** Material 3 with our own components gives one design system for TV and touch, with focus handled in `KSurface`.
 
 **Free guides are opt-in and labeled.** See [GUIDE_SOURCES.md](GUIDE_SOURCES.md).
 
-**Movies and series in a playlist are counted, not imported.** KLIQ TV is for live channels. The playlist page says how many were left out.
+**Movies and Series are their own tabs.** Decided by the owner on December 30, 2026. A phone held upright has room for five tabs, so Favorites and Settings moved to the top of Home there. TVs, tablets and phones on their side show all seven.
+
+**The chosen countries limit what is listed.** Decided by the owner on December 30, 2026. Channels, movies and series marked for another country are left out of lists, search and Home. Favorites, your own groups and anything unmarked stay. Settings can show everything. Nothing is deleted.
+
+**Titles load up front, details on demand.** A library can hold 100,000 titles. The list is imported after the channels and guides. Plots, casts and episodes are fetched when somebody opens a title.
+
+**Adult categories stay off shared screens.** Their titles show only when their own category is opened, not on shelves, in "All" or in search.
 
 **HTTP addresses are allowed.** Many providers offer nothing else. Requests that KLIQ TV itself makes use HTTPS.
 

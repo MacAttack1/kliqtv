@@ -51382,3 +51382,10 @@ SPLcoil3/util/Utils_androidKt;-><clinit>()V
 SPLcoil3/util/Utils_androidKt;->getDEFAULT_BITMAP_CONFIG()Landroid/graphics/Bitmap$Config;
 SPLcoil3/util/Utils_androidKt;->getNULL_COLOR_SPACE()Landroid/graphics/ColorSpace;
 SPLcoil3/util/Utils_androidKt;->prepareToDraw(Lcoil3/Image;)V
+# Written by hand: reading the index of a film, which is a long loop, and the Movies and Series screens.
+HSPLandroidx/media3/extractor/mp4/**->**(**)**
+HSPLandroidx/media3/extractor/mkv/**->**(**)**
+HSPLandroidx/media3/common/util/ParsableByteArray;->**(**)**
+HSPLtv/kliq/app/ui/vod/**->**(**)**
+HSPLtv/kliq/app/data/Vod**->**(**)**
+HSPLtv/kliq/app/data/db/Vod**->**(**)**

@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import tv.kliq.app.KliqApplication
+import tv.kliq.app.data.db.PlaylistType
 
 /** Refreshes whatever is due. One source failing does not stop the others. */
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -23,10 +24,13 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val force = inputData.getBoolean(FORCE, false)
         guarded { graph.registry.update() }
         val lists = if (force) graph.playlists.enabledRemote() else graph.playlists.due()
-        for (playlist in lists) guarded { graph.playlists.refresh(playlist.id) }
+        // An M3U address carries movies too, so one download serves both once the first import is behind.
+        for (playlist in lists) guarded { graph.playlists.refresh(playlist.id, withVod = playlist.type == PlaylistType.M3U_URL && playlist.vodSuccess != null) }
         if (lists.isNotEmpty() || force) guarded { graph.epg.onChannelsChanged() }
         for (source in if (force) graph.epg.enabledSources() else graph.epg.due()) guarded { graph.epg.refresh(source.id) }
         guarded { graph.epg.cleanUp() }
+        // Last, because a large library takes minutes and live TV should not wait for it.
+        for (playlist in graph.playlists.vodDue()) guarded { graph.playlists.refreshVod(playlist.id, onlyIfDue = true) }
         return Result.success()
     }
 

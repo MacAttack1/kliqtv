@@ -63,6 +63,7 @@ import tv.kliq.app.data.Settings
 import tv.kliq.app.data.db.ChannelRow
 import tv.kliq.app.playback.PlayPhase
 import tv.kliq.app.playback.PlaybackEngine
+import tv.kliq.app.playback.PlaybackState
 import tv.kliq.app.ui.components.ChannelLogo
 import tv.kliq.app.ui.components.KButton
 import tv.kliq.app.ui.components.KIconButton
@@ -92,27 +93,29 @@ fun failureText(f: Failure?): String = when (f) {
     else -> tr("This channel could not be played.")
 }
 
-/** Loading, reconnecting and failure messages. Sits on the picture in both the small and full views. */
+/** Loading, reconnecting and failure messages for a channel. Sits on the picture in both the small and full views. */
 @Composable
 fun PlaybackStatus(model: LiveModel, engine: PlaybackEngine, compact: Boolean, modifier: Modifier = Modifier) {
-    val state by engine.state.collectAsState()
-    val problem = model.problem
-    if (model.playing == null) return
-    Box(modifier.fillMaxSize(), Alignment.Center) {
-        when {
-            problem != null || state.phase == PlayPhase.FAILED -> Column(
-                Modifier.fillMaxSize().background(Color(0xD9101216)).padding(if (compact) Space.m else Space.xl).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(Space.m, Alignment.CenterVertically), Alignment.CenterHorizontally,
-            ) {
-                Text(problem ?: failureText(state.failure), Modifier.widthIn(max = 420.dp), style = if (compact) Kliq.type.small else Kliq.type.heading, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                if (!compact || Kliq.form.isTouch) // On TV the player itself holds focus, and OK means this button.
-                    KButton(tr("Try again"), { retry(model, engine) }, icon = KIcons.Refresh, forceFocused = Kliq.form.isTv)
-            }
-            state.phase == PlayPhase.LOADING || state.phase == PlayPhase.RECOVERING -> Column(if (compact) Modifier else Modifier.clip(Shapes.large).background(Color(0x99101216)).padding(Space.l), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                CircularProgressIndicator(Modifier.size(if (compact) 24.dp else 40.dp), Kliq.colors.accent, strokeWidth = 3.dp)
-                if (state.phase == PlayPhase.RECOVERING && !compact) Text(tr("Reconnecting"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Kliq.type.label, color = Color.White)
-            }
-            state.phase == PlayPhase.PLAYING && !state.hasVideo && !compact -> model.playing?.let { ChannelLogo(it.logo, it.name, 96.dp) }
+    val state by engine.state.collectAsState(); val channel = model.playing ?: return
+    StreamStatus(model.problem, state, compact, ::failureText, { retry(model, engine) }, modifier) { if (!compact) ChannelLogo(channel.logo, channel.name, 96.dp) }
+}
+
+/** @param soundOnly shown while there is sound and no picture. */
+@Composable
+fun StreamStatus(problem: String?, state: PlaybackState, compact: Boolean, text: (Failure?) -> String, onRetry: () -> Unit, modifier: Modifier = Modifier, soundOnly: @Composable () -> Unit = {}) = Box(modifier.fillMaxSize(), Alignment.Center) {
+    when {
+        problem != null || state.phase == PlayPhase.FAILED -> Column(
+            Modifier.fillMaxSize().background(Color(0xD9101216)).padding(if (compact) Space.m else Space.xl).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(Space.m, Alignment.CenterVertically), Alignment.CenterHorizontally,
+        ) {
+            Text(problem ?: text(state.failure), Modifier.widthIn(max = 420.dp), style = if (compact) Kliq.type.small else Kliq.type.heading, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (!compact || Kliq.form.isTouch) // On TV the player itself holds focus, and OK means this button.
+                KButton(tr("Try again"), onRetry, icon = KIcons.Refresh, forceFocused = Kliq.form.isTv)
         }
+        state.phase == PlayPhase.LOADING || state.phase == PlayPhase.RECOVERING -> Column(if (compact) Modifier else Modifier.clip(Shapes.large).background(Color(0x99101216)).padding(Space.l), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            CircularProgressIndicator(Modifier.size(if (compact) 24.dp else 40.dp), Kliq.colors.accent, strokeWidth = 3.dp)
+            if (state.phase == PlayPhase.RECOVERING && !compact) Text(tr("Reconnecting"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Kliq.type.label, color = Color.White)
+        }
+        state.phase == PlayPhase.PLAYING && !state.hasVideo -> soundOnly()
     }
 }
 
@@ -228,7 +231,7 @@ private fun Controls(model: LiveModel, engine: PlaybackEngine, settings: Setting
 }
 
 @Composable
-private fun PlayerPanelSheet(panel: PlayerPanel, engine: PlaybackEngine, settings: Settings, onSettings: ((Settings) -> Settings) -> Unit, onClose: () -> Unit) {
+internal fun PlayerPanelSheet(panel: PlayerPanel, engine: PlaybackEngine, settings: Settings, onSettings: ((Settings) -> Settings) -> Unit, onClose: () -> Unit) {
     val state by engine.state.collectAsState()
     KSheet(onClose, when (panel) { PlayerPanel.AUDIO -> tr("Audio"); PlayerPanel.SUBTITLES -> tr("Subtitles"); PlayerPanel.ASPECT -> tr("Picture size"); PlayerPanel.INFO -> tr("Playback information") }) {
         when (panel) {

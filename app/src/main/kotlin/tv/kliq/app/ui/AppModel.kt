@@ -20,10 +20,12 @@ import tv.kliq.app.KliqApplication
 import tv.kliq.app.data.Settings
 import tv.kliq.app.data.StartScreen
 import tv.kliq.app.ui.live.LiveModel
+import tv.kliq.app.ui.vod.VodModel
+import tv.kliq.core.vod.VodKind
 import tv.kliq.app.update.AppUpdater
 import tv.kliq.app.work.RefreshWorker
 
-enum class Tab { HOME, LIVE, FAVORITES, SEARCH, SETTINGS }
+enum class Tab { HOME, LIVE, MOVIES, SERIES, FAVORITES, SEARCH, SETTINGS }
 
 /** Screens that open on top of a tab. */
 sealed interface Page {
@@ -44,11 +46,16 @@ sealed interface Page {
     data class Document(val title: String, val asset: String) : Page
     data class ChannelEditor(val id: Long) : Page
     data class GuideMatch(val id: Long) : Page
+    /** One movie or series. */
+    data class Title(val id: Long) : Page
+    /** Every title of a [category], or of the whole library when it is null. */
+    data class Titles(val kind: VodKind, val category: Long?, val name: String) : Page
 }
 
 class AppModel(application: Application) : AndroidViewModel(application) {
     val graph: AppGraph = (application as KliqApplication).graph
     val live = LiveModel(graph, viewModelScope)
+    val vod: VodModel = VodModel(graph, viewModelScope) { live.stop() }
     val updater: AppUpdater? = graph.updater
 
     /** Null only during the first moments of a cold start, while the splash screen is still up. */
@@ -64,7 +71,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val first = graph.settings.current()
             graph.player.applySettings(first)
-            live.start(first)
+            live.start(first); vod.start()
             if (first.onboarded) applyStart(first)
             launch { graph.settings.settings.collect { graph.player.applySettings(it); live.onSettings(it) } }
             refreshDue()
@@ -88,8 +95,12 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     /** Starts a channel from anywhere in the app and shows it in Live TV. */
     fun watch(channelId: Long, fullscreen: Boolean) { pages.clear(); tab = Tab.LIVE; live.tune(channelId); live.fullscreen = fullscreen }
 
+    /** A channel, movie or episode has the whole screen. */
+    val fullscreen get() = live.fullscreen || vod.playing != null
+
     /** Returns false when Back should leave the app. */
     fun back(): Boolean = when {
+        vod.playing != null -> { vod.stop(); true }
         live.fullscreen -> { live.fullscreen = false; true }
         pages.isNotEmpty() -> { pop(); true }
         tab != Tab.HOME -> { tab = Tab.HOME; true }
@@ -113,7 +124,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     private suspend fun refreshDue() {
         val s = graph.settings.current(); if (!s.onboarded) return
         if (s.refreshOnWifiOnly && getApplication<android.app.Application>().getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered) return
-        if (graph.playlists.due().isNotEmpty() || graph.epg.due().isNotEmpty()) RefreshWorker.runNow(getApplication())
+        if (graph.playlists.due().isNotEmpty() || graph.playlists.vodDue().isNotEmpty() || graph.epg.due().isNotEmpty()) RefreshWorker.runNow(getApplication())
     }
 
     override fun onCleared() { graph.player.stop(); graph.player.onSkip = null }

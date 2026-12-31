@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
             val form = rememberFormFactor()
             val dark = s.theme == ThemeMode.DARK || s.theme == ThemeMode.SYSTEM && isSystemInDarkTheme()
             LaunchedEffect(dark) { WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
-            LaunchedEffect(app.live.fullscreen, form) { showFullscreen(app.live.fullscreen, form) }
+            LaunchedEffect(app.fullscreen, form) { showFullscreen(app.fullscreen, form) }
             KliqTheme(s.theme, s.accent, form) { KliqApp(app, s, this, if (pictureInPictureAllowed()) ::enterSmallWindow else null) }
         }
     }

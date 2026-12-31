@@ -10,7 +10,7 @@ Your playlist and TV guide on one screen. Fast on TVs, phones and tablets.
 
 ## Full description (4000 at most)
 
-KLIQ TV plays the live channels you already have from your own TV provider. Add your playlist once, and your channels and TV guide appear together on one clean screen.
+KLIQ TV plays the live channels, movies and series you already have from your own TV provider. Add your playlist once, and your channels and TV guide appear together on one clean screen.
 
 KLIQ TV is a player. It does not include channels, subscriptions or streams. You need an M3U playlist or an Xtream login from a provider you are allowed to use.
 
@@ -20,9 +20,15 @@ ONE SCREEN FOR LIVE TV
 • See what is on now, how far along it is, and what comes next.
 • Go full screen with one press and come back to where you were.
 
+MOVIES AND SERIES
+• Your provider's movies and series in their own tabs, by category, with posters and descriptions.
+• Stop any time and continue where you were.
+• The next episode starts by itself.
+
 SET UP IN MINUTES
 • Add an M3U or M3U8 address, a playlist file, or an Xtream login.
-• Choose your countries to find matching TV guides, or add your own XMLTV guide.
+• Choose your countries. Lists leave out what your playlist marks for others, and matching TV guides are found for you.
+• Or add your own XMLTV guide.
 • Guide listings are matched to your channels automatically, and you can correct any of them.
 
 MADE FOR THE BIG SCREEN AND THE SMALL ONE
@@ -33,7 +39,7 @@ MADE FOR THE BIG SCREEN AND THE SMALL ONE
 YOURS TO ARRANGE
 • Favorites, recently watched, hidden channels, and your own names, logos and order.
 • Your changes stay when the playlist refreshes.
-• Search channels and programmes, now and coming up.
+• Search channels, movies, series and programmes.
 • Audio tracks, subtitles and picture size, remembered per channel.
 • Dark and light themes. English, Spanish, French, German and Portuguese.
 

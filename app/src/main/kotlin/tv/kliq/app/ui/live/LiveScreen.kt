@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -63,11 +64,11 @@ import tv.kliq.core.guide.GuideRow
 /** The one place for live television. List, guide and player are layouts of the same screen. */
 @Composable
 fun LiveScreen(app: AppModel, settings: Settings, rail: FocusRequester?, entry: FocusRequester) {
-    val model = app.live
+    val model = app.live; val leftOut by app.graph.channels.leftOut.collectAsState(0)
     var actions by remember { mutableStateOf<ChannelRow?>(null) }; var details by remember { mutableStateOf<Pair<ChannelRow, ProgrammeRow>?>(null) }
     when {
         !model.ready -> Box(Modifier.fillMaxSize(), Alignment.Center) { Loading() }
-        model.ids.isEmpty() && model.choices.groups.isEmpty() && model.playing == null -> NoChannels(app, entry)
+        model.ids.isEmpty() && model.choices.groups.isEmpty() && model.playing == null -> if (leftOut > 0) OtherCountries(app, entry) else NoChannels(app, entry)
         Kliq.form.isTv -> TvLive(app, settings, rail, entry, { actions = it }) { c, p -> details = c to p }
         else -> TouchLive(app, settings, { actions = it }) { c, p -> details = c to p }
     }
@@ -83,13 +84,22 @@ fun NoChannels(app: AppModel, entry: FocusRequester) = Box(Modifier.fillMaxSize(
     if (Kliq.form.isTv) LaunchedEffect(Unit) { awaitFrame(); runCatching { entry.requestFocus() } }
 }
 
+/** Every channel is marked for a country that was not chosen. */
+@Composable
+fun OtherCountries(app: AppModel, entry: FocusRequester) = Box(Modifier.fillMaxSize(), Alignment.Center) {
+    Notice(tr("No channels from your countries"), tr("Your playlist marks all of its channels for other countries."), icon = KIcons.Globe) {
+        KButton(tr("Change countries"), { app.push(Page.Countries) }, Modifier.focusRequester(entry), primary = true); KButton(tr("Show other countries"), { app.change { it.copy(showOtherCountries = true) } })
+    }
+    if (Kliq.form.isTv) LaunchedEffect(Unit) { awaitFrame(); runCatching { entry.requestFocus() } }
+}
+
 @Composable
 private fun TvLive(app: AppModel, settings: Settings, rail: FocusRequester?, entry: FocusRequester, onActions: (ChannelRow) -> Unit, onDetails: (ChannelRow, ProgrammeRow) -> Unit) {
     val model = app.live; val guide = model.layout == LiveLayout.GUIDE
     val header = remember { FocusRequester() }; val side = remember { FocusRequester() }
     var filters by remember { mutableStateOf(false) }; var inList by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) { if (model.playing == null) settings.lastChannel?.let { id -> if (app.graph.channels.row(id) != null) model.tune(id) } }
+    LaunchedEffect(Unit) { if (model.playing == null) settings.lastChannel?.let { id -> if (app.graph.channels.ids(tv.kliq.app.data.ChannelFilter.All).contains(id)) model.tune(id) } }
     LaunchedEffect(model.layout, filters) { if (!filters) { awaitFrame(); runCatching { entry.requestFocus() } } }
 
     fun select(index: Int) { val id = model.ids.getOrNull(index) ?: return; if (model.playing?.id == id) model.fullscreen = true else model.tune(id) }
