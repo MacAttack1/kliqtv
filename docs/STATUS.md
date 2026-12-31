@@ -7,10 +7,10 @@ Updated December 30, 2026. Version 0.3.0. 0.2.0 is on GitHub. Not yet on Google 
 | Phase | State |
 |---|---|
 | 1 Foundation: project, design system, navigation, database | done |
-| 2 Onboarding: welcome, countries, playlist, guide, finish | done |
+| 2 Onboarding: welcome, playlist, guide, finish | done |
 | 3 Playlists: M3U, M3U8, files, Xtream, several playlists, refresh | done |
 | 4 Playback: HLS, TS, DASH, RTSP, tracks, picture size, recovery | done. HLS and TS tested with real streams, DASH and RTSP not |
-| 5 Guide: source list, countries, XMLTV, matching, background updates | done |
+| 5 Guide: source list, XMLTV, matching, background updates | done |
 | 6 Live TV: list and guide in one screen, preview, full screen, filters | done |
 | 7 Home, favorites, search, settings, personalization, languages | done |
 | 8 Premium | built, then removed: the app is completely free |
@@ -35,7 +35,6 @@ Updated December 30, 2026. Version 0.3.0. 0.2.0 is on GitHub. Not yet on Google 
 ## Known limits
 
 - A playlist needs at least one live channel. One with only movies is refused.
-- A channel, movie or category counts as foreign only when its name, group or guide id says so, for example "FR: TF1", "TF1 France" or the group "ARABIC". Unmarked ones stay in the lists. `tools/cleaner` can drop those too.
 - No recording, reminders, downloads or catch-up TV. The app does not suggest otherwise.
 - A guide for 10,000 channels takes about 140 MB of storage.
 

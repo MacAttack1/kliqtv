@@ -74,11 +74,13 @@ class GuideImportTest {
         rig.epg.unassign(row("Local One").id); assertNull(titles("Local One"))
     }
 
-    @Test fun `countries choose sources and never touch channels`() = runBlocking<Unit> {
-        playlist("CNN", "BBC"); suspend fun ids() = rig.epg.sources.first().filter { it.kind == SourceKind.REGISTRY }.map { it.registryId }.toSet()
-        rig.epg.onCountriesChanged(emptySet(), setOf("US")); assertEquals(setOf("us"), ids())
-        rig.epg.onCountriesChanged(setOf("US"), setOf("US", "GB")); assertEquals(setOf("us", "gb"), ids())
-        rig.epg.onCountriesChanged(setOf("US", "GB"), setOf("GB")); assertEquals(setOf("gb"), ids()); assertEquals(2, rig.channels.ids(ChannelFilter.All).size)
+    @Test fun `guides are suggested from the channels, and choosing never touches them`() = runBlocking<Unit> {
+        suspend fun suggested() = rig.epg.suggested().map { it.id }
+        suspend fun ids() = rig.epg.sources.first().filter { it.kind == SourceKind.REGISTRY }.map { it.registryId }.toSet()
+        assertEquals("the device's region before there are channels", listOf("us"), suggested())
+        playlist("UK: BBC", "UK: ITV", "CNN"); assertEquals(listOf("gb", "gbx"), suggested()); assertEquals(3, rig.epg.known().size)
+        rig.epg.chooseRegistrySources(setOf("us", "gb")); assertEquals(setOf("us", "gb"), ids())
+        rig.epg.chooseRegistrySources(setOf("gb")); assertEquals(setOf("gb"), ids()); assertEquals(3, rig.channels.ids(ChannelFilter.All).size)
     }
 
     @Test fun `old and unused listings are cleaned up`() = runBlocking<Unit> {

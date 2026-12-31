@@ -136,6 +136,6 @@ class GuideTest {
     @Test fun `classifies channels and finds countries`() {
         assertEquals(Category.SPORTS, CategoryClassifier.classify("USA | Sports", "ESPN")); assertEquals(Category.KIDS, CategoryClassifier.classify(null, "Disney Channel")); assertEquals(Category.NEWS, CategoryClassifier.classify("UK", "Sky News")); assertNull(CategoryClassifier.classify("Misc", "Zed"))
         assertEquals("US", ChannelCountry.detect("ESPN", null, "ESPN.us", null)); assertEquals("GB", ChannelCountry.detect("BBC", "UK | General", null, null)); assertEquals("GB", ChannelCountry.detect("X", "United Kingdom", null, null)); assertEquals("DE", ChannelCountry.detect("X", null, null, "DE;AT")); assertNull(ChannelCountry.detect("X", "Movies", null, null))
-        assertEquals("GB", Countries.search("uk").first().code); assertEquals("🇺🇸", Countries["us"]!!.flag); assertTrue(Countries.all.size > 240); assertTrue(Countries.popular.all { Countries[it] != null })
+        assertEquals("United States", Countries["us"]!!.name); assertTrue(Countries.all.size > 240)
     }
 }

@@ -39,11 +39,11 @@ class PhoneUiTest {
 
     @Test fun `setup with a wrong and then a right address`() {
         rig.web.serve("/list", Demo.playlist(40, rig.web.url("/guide"), rig.web.url(""))); rig.web.serve("/guide", Demo.guide(40), gzip = true); rig.web.serve("/page", "<html>Not here</html>")
-        rig.start(onboarded = false); rig.waitFor("Get started"); rig.shot("setup-1-welcome"); tap("Get started"); rig.shot("setup-2-countries"); tapPart("United Kingdom"); tap("Continue with 2")
-        rig.waitFor("Add your playlist"); rig.shot("setup-3-playlist")
-        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(rig.web.url("/page")); tap("Add playlist"); rig.waitFor("did not return a playlist", exact = false); rig.shot("setup-3-error")
+        rig.start(onboarded = false); rig.waitFor("Get started"); rig.shot("setup-1-welcome"); tap("Get started");
+        rig.waitFor("Add your playlist"); rig.shot("setup-2-playlist")
+        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(rig.web.url("/page")); tap("Add playlist"); rig.waitFor("did not return a playlist", exact = false); rig.shot("setup-2-error")
         rule.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(rig.web.url("/list")); rule.onAllNodesWithText("Add playlist").onFirst().performClick(); rig.waitFor("Your playlist is ready"); tap("Continue")
-        rig.waitFor("Comes with your playlist and is already on"); rig.shot("setup-4-guide"); tap("Skip for now"); rig.waitFor("You are all set"); rig.shot("setup-5-done"); tap("Go to Home"); rig.waitFor("Browse channels"); assertEquals(setOf("US", "GB"), rig.app.settings.value!!.countries)
+        rig.waitFor("Comes with your playlist and is already on"); rig.shot("setup-3-guide"); tap("Skip for now"); rig.waitFor("You are all set"); rig.shot("setup-4-done"); tap("Go to Home"); rig.waitFor("Browse channels")
     }
 
     @Test fun `browse, play, guide, details and mini player`() {

@@ -31,7 +31,6 @@ import tv.kliq.app.ui.components.KTextField
 import tv.kliq.app.ui.components.PageScaffold
 import tv.kliq.app.ui.components.section
 import tv.kliq.app.ui.theme.Space
-import tv.kliq.core.country.Countries
 
 /** Everything a person can change about one channel. Saved as they go, and kept across refreshes. */
 @Composable
@@ -51,10 +50,6 @@ fun ChannelEditorPage(app: AppModel, id: Long) {
         val c = channel ?: return@PageScaffold; val p = prefs ?: return@PageScaffold
         item(key = "name") { KTextField(name, { name = it }, tr("Name"), Modifier.padding(Space.s), hint = c.name) }
         item(key = "logo") { KTextField(logo, { logo = it }, tr("Logo address"), Modifier.padding(Space.s), hint = tr("Uses the playlist's logo"), keyboard = KeyboardType.Uri, imeAction = ImeAction.Done) }
-        item(key = "country") {
-            val options = listOf<String?>(null) + (app.live.choices.countries.map { it.country } + Countries.popular).distinct()
-            KChoiceRow(tr("Country"), options, p.countryOverride, { if (it == null) tr("Automatic{0}", c.country?.let { d -> " (${Countries[d]?.shown()})" }.orEmpty()) else Countries[it]?.shown() ?: it }, { v -> save { it.copy(countryOverride = v) }; app.launch { app.graph.epg.onChannelsChanged() } })
-        }
         item(key = "guide") { KRow(tr("TV guide match"), { app.push(Page.GuideMatch(id)) }, icon = KIcons.Guide, detail = tr("Choose which listings this channel shows")) }
         item(key = "audio") { KChoiceRow(tr("Audio"), languageOptions, p.audioLanguage, { if (it == null) tr("Same as Playback settings") else languageName(it) }, { v -> save { it.copy(audioLanguage = v) } }) }
         item(key = "subtitles") { KChoiceRow(tr("Subtitles"), languageOptions, p.subtitleLanguage, { if (it == null) tr("Same as Playback settings") else languageName(it) }, { v -> save { it.copy(subtitleLanguage = v) } }) }

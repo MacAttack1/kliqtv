@@ -168,11 +168,10 @@ private fun TabContent(app: AppModel, settings: Settings, rail: FocusRequester?,
 
 @Composable
 private fun PageContent(app: AppModel, settings: Settings, page: Page, activity: Activity?) = when (page) {
-    Page.Countries -> CountriesPage(app, settings)
     Page.Playlists -> PlaylistsPage(app)
     is Page.PlaylistForm -> PlaylistFormPage(app, page.id)
     is Page.PlaylistDetail -> PlaylistDetailPage(app, page.id)
-    Page.GuideSources -> GuideSourcesPage(app, settings)
+    Page.GuideSources -> GuideSourcesPage(app)
     Page.Playback -> PlaybackPage(app, settings)
     Page.Appearance -> AppearancePage(app, settings)
     Page.HomeLayout -> HomeLayoutPage(app, settings)

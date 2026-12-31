@@ -151,7 +151,7 @@ fun VodScreen(app: AppModel, settings: Settings, kind: VodKind, entry: FocusRequ
     val lists = playlists?.filter { it.enabled } ?: return
     if (lists.isEmpty()) return NoChannels(app, entry)
     if (newest == null) return Box(Modifier.fillMaxSize())
-    if (newest.isEmpty() && categories.isEmpty()) return NoTitles(app, settings, kind, lists, entry)
+    if (newest.isEmpty() && categories.isEmpty()) return NoTitles(app, kind, lists, entry)
     val tv = Kliq.form.isTv; val side = if (tv) 40.dp else Space.l; val name = if (movies) tr("Movies") else tr("Series")
     val allName = if (movies) tr("All movies") else tr("All series")
     FocusScope(entry, Modifier.fillMaxSize()) { TvScroll {
@@ -176,15 +176,12 @@ fun VodScreen(app: AppModel, settings: Settings, kind: VodKind, entry: FocusRequ
     }
 }
 
-/** Says which of the four reasons it is that nothing can be shown. */
+/** Says which of the three reasons it is that nothing can be shown. */
 @Composable
-private fun NoTitles(app: AppModel, settings: Settings, kind: VodKind, lists: List<tv.kliq.app.data.db.PlaylistEntity>, entry: FocusRequester) = Box(Modifier.fillMaxSize(), Alignment.Center) {
+private fun NoTitles(app: AppModel, kind: VodKind, lists: List<tv.kliq.app.data.db.PlaylistEntity>, entry: FocusRequester) = Box(Modifier.fillMaxSize(), Alignment.Center) {
 
-    val movies = kind == VodKind.MOVIE; val failed = lists.firstOrNull { it.vodError != null }; val others = lists.sumOf { if (movies) it.movieCount else it.seriesCount }
+    val movies = kind == VodKind.MOVIE; val failed = lists.firstOrNull { it.vodError != null }
     when {
-        others > 0 && settings.countryLimit.isNotEmpty() -> Notice(if (movies) tr("No movies from your countries") else tr("No series from your countries"), tr("Your playlist marks all of them for other countries."), icon = KIcons.Globe) {
-            KButton(tr("Show other countries"), { app.change { it.copy(showOtherCountries = true) } }, Modifier.focusRequester(entry), primary = true)
-        }
         lists.any { it.vodSuccess == null && it.vodError == null } -> Loading(Modifier.padding(Space.xl).focusRequester(entry), if (movies) tr("Getting your movies. A large library takes a few minutes.") else tr("Getting your series. A large library takes a few minutes."))
         failed != null -> Notice(if (movies) tr("Your movies could not be loaded") else tr("Your series could not be loaded"), tr(failed.vodError!!), icon = KIcons.Warning) {
             var working by remember { mutableStateOf(false) }
@@ -195,7 +192,7 @@ private fun NoTitles(app: AppModel, settings: Settings, kind: VodKind, lists: Li
         }
     }
     LaunchedEffect(Unit) { app.vod.hurry() }
-    if (Kliq.form.isTv) LaunchedEffect(failed?.vodError, others, lists.map { it.vodSuccess }) { awaitFrame(); runCatching { entry.requestFocus() } }
+    if (Kliq.form.isTv) LaunchedEffect(failed?.vodError, lists.map { it.vodSuccess }) { awaitFrame(); runCatching { entry.requestFocus() } }
 }
 
 private fun sortName(s: VodSort) = when (s) { VodSort.NEWEST -> tr("Newest"); VodSort.TITLE -> tr("A to Z"); VodSort.RATING -> tr("Top rated") }

@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.util.Locale
 import tv.kliq.app.ui.components.FocusScope
 import tv.kliq.app.ui.components.KButton
 import tv.kliq.app.ui.components.KIcons
@@ -40,30 +39,23 @@ import tv.kliq.app.ui.components.section
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 import tv.kliq.app.ui.util.count
-import tv.kliq.core.country.Countries
 import tv.kliq.core.epg.RegistrySource
 
-private enum class Step { WELCOME, COUNTRIES, PLAYLIST, GUIDE, DONE }
+private enum class Step { WELCOME, PLAYLIST, GUIDE, DONE }
 
 /** First run. Only the welcome screen is unavoidable, everything after it can be skipped. */
 @Composable
 fun Onboarding(app: AppModel) {
     var step by rememberSaveable { mutableStateOf(Step.WELCOME) }
-    // The device's own region is the likeliest answer, and one tap clears it.
-    var countries by rememberSaveable { mutableStateOf(listOfNotNull(Locale.getDefault().country.uppercase().takeIf { it in Countries.codes })) }
-    var query by rememberSaveable { mutableStateOf("") }; var adding by rememberSaveable { mutableStateOf(false) }; var saving by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }; var saving by remember { mutableStateOf(false) }
     // A playlist exists from the moment its first import starts. It counts once that has worked.
     val all by app.graph.playlists.playlists.collectAsState(emptyList()); val playlists = all.filter { it.lastSuccess != null }; val sources by app.graph.epg.sources.collectAsState(emptyList())
 
-    fun saveCountries() { val set = countries.toSet(); app.change { it.copy(countries = set) } }
     fun back() { if (adding) adding = false else if (step != Step.WELCOME) step = Step.entries[step.ordinal - 1] }
     BackHandler(step != Step.WELCOME || adding, ::back)
 
     when (step) {
-        Step.WELCOME -> Welcome { step = Step.COUNTRIES }
-        Step.COUNTRIES -> PageScaffold(tr("Which countries do you watch?"), ::back, detail = tr(COUNTRY_NOTE), actions = { StepButtons(if (countries.isEmpty()) tr("Continue without") else tr("Continue with {0}", countries.size), { saveCountries(); step = Step.PLAYLIST }) }) {
-            countryPicker(query, { query = it }, countries.toSet()) { countries = it.toList() }
-        }
+        Step.WELCOME -> Welcome { step = Step.PLAYLIST }
         Step.PLAYLIST -> {
             if (adding || saving || playlists.isEmpty()) PageScaffold(tr("Add your playlist"), ::back, startInList = true, detail = tr("KLIQ TV plays channels from your own TV provider. Use the details they gave you. They are encrypted on this device and only sent to that provider."), actions = if (playlists.isEmpty()) ({ StepButtons(null, {}, tr("Skip for now")) { step = Step.GUIDE } }) else null) {
                 item(key = "form") { PlaylistForm(app, null, { saving = it }) { adding = false } }
@@ -72,7 +64,7 @@ fun Onboarding(app: AppModel) {
                 item(key = "more") { KRow(tr("Add another playlist"), { adding = true }, icon = KIcons.Add) }
             }
         }
-        Step.GUIDE -> GuideStep(app, countries.toSet(), ::back) { step = Step.DONE }
+        Step.GUIDE -> GuideStep(app, ::back) { step = Step.DONE }
         Step.DONE -> Done(playlists.sumOf { it.channelCount }, sources.count { it.enabled }) { app.finishOnboarding() }
     }
 }
@@ -97,9 +89,9 @@ private fun Welcome(onStart: () -> Unit) = FocusScope(modifier = Modifier.fillMa
 @Composable private fun WelcomeText() = Text(tr("Your channels and your TV guide on one screen. Bring a playlist from your provider and start watching."), style = Kliq.type.body.copy(fontSize = Kliq.type.heading.fontSize, lineHeight = Kliq.type.heading.lineHeight * 1.2f), color = Kliq.colors.muted)
 
 @Composable
-private fun GuideStep(app: AppModel, countries: Set<String>, onBack: () -> Unit, onDone: () -> Unit) {
+private fun GuideStep(app: AppModel, onBack: () -> Unit, onDone: () -> Unit) {
     val epg = app.graph.epg; val inUse by epg.sources.collectAsState(emptyList()); var own by remember { mutableStateOf(false) }
-    val suggested by produceState<List<RegistrySource>?>(null) { value = epg.suggested(countries) }
+    val suggested by produceState<List<RegistrySource>?>(null) { value = epg.suggested() }
     var chosen by rememberSaveable { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(suggested) { if (chosen == null) suggested?.let { l -> chosen = l.filter { it.recommended }.map { it.id } } }
     val picked = chosen.orEmpty().toSet()
@@ -108,8 +100,8 @@ private fun GuideStep(app: AppModel, countries: Set<String>, onBack: () -> Unit,
     }) {
         items(inUse, key = { "used:${it.id}" }) { s -> KRow(s.shown(), {}, detail = if (s.playlistId != null) tr("Comes with your playlist and is already on") else tr("Added by you"), icon = KIcons.Check) }
         val list = suggested ?: return@PageScaffold
-        if (list.isNotEmpty()) { section(tr("Free guides for {0}", countrySummary(countries))); note(tr(GUIDE_NOTE)); guidePicker(list, picked) { chosen = it.toList() } }
-        else note(if (countries.isEmpty()) tr("Go back and choose a country to see free guides for it.") else tr("No free guide is known for {0} yet. You can enter an address yourself.", countrySummary(countries)))
+        if (list.isNotEmpty()) { section(tr("Free guides that fit your channels")); note(tr(GUIDE_NOTE)); guidePicker(list, picked) { chosen = it.toList() } }
+        else note(tr("No free guide is known for your channels yet. You can enter an address yourself."))
         section(tr("Your own guide"))
         if (inUse.none { it.playlistId == null }) item(key = "own") { KRow(tr("Enter a guide address"), { own = true }, icon = KIcons.Link, detail = tr("An XMLTV file, .xml or .gz")) }
     }

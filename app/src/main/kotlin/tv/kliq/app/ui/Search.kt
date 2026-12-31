@@ -73,7 +73,7 @@ fun SearchScreen(app: AppModel, entry: FocusRequester) {
                     return@LazyColumn
                 }
                 if (r == null) return@LazyColumn
-                val filters = (choices.categories.map { ChannelFilter.Standard(it.category) } + choices.countries.map { ChannelFilter.InCountry(it.country) } + choices.custom.map { ChannelFilter.Custom(it.id) } + choices.groups.map { ChannelFilter.Group(it.name) })
+                val filters = (choices.categories.map { ChannelFilter.Standard(it.category) } + choices.custom.map { ChannelFilter.Custom(it.id) } + choices.groups.map { ChannelFilter.Group(it.name) })
                     .filter { filterName(it, choices).contains(q, true) }.take(6)
                 val lists = playlists.filter { it.enabled && it.name.contains(q, true) }
                 if (r.isEmpty && titles.isEmpty() && filters.isEmpty() && lists.isEmpty()) note(tr("Nothing matches \"{0}\".", q))

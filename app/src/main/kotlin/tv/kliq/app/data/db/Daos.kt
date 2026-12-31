@@ -24,7 +24,6 @@ interface PlaylistDao {
     @Query("UPDATE playlists SET enabled = :enabled WHERE id = :id") suspend fun setEnabled(id: Long, enabled: Boolean)
     @Query("UPDATE playlists SET name = :name WHERE id = :id") suspend fun rename(id: Long, name: String)
     @Query("UPDATE playlists SET refreshHours = :hours WHERE id = :id") suspend fun setRefreshHours(id: Long, hours: Int)
-    @Query("UPDATE playlists SET lastAttempt = NULL") suspend fun askAgain()
     @Query("UPDATE playlists SET lastAttempt = :at, lastError = :error WHERE id = :id") suspend fun markFailed(id: Long, at: Long, error: String)
     @Query("UPDATE playlists SET lastAttempt = :at, lastSuccess = :at, lastError = NULL, channelCount = :channels, onDemandSkipped = :onDemand, expiresAt = :expiresAt WHERE id = :id")
     suspend fun markSuccess(id: Long, at: Long, channels: Int, onDemand: Int, expiresAt: Long?)
@@ -32,8 +31,6 @@ interface PlaylistDao {
     @Query("UPDATE playlists SET vodAttempt = :at, vodError = :error, movieCount = :movies, seriesCount = :series WHERE id = :id") suspend fun markVodFailed(id: Long, at: Long, error: String, movies: Int, series: Int)
 }
 
-/** Keeps channels of countries nobody chose out of a list. Channels without a known country and favorites stay. */
-private const val WANTED = "(:anyCountry OR COALESCE(p.countryOverride, c.country) IS NULL OR COALESCE(p.countryOverride, c.country) IN (:countries) OR COALESCE(p.favorite, 0) = 1)"
 
 
 @Dao
@@ -45,14 +42,12 @@ interface ChannelDao {
         LEFT JOIN epg_matches m ON m.channelId = c.id LEFT JOIN epg_channels e ON e.id = m.epgChannelId WHERE c.id IN (:ids)""")
     suspend fun rows(ids: List<Long>): List<ChannelRow>
 
-    @Query("""SELECT c.id FROM channels c JOIN playlists l ON l.id = c.playlistId LEFT JOIN channel_prefs p ON p.channelId = c.id WHERE c.number = :number AND c.present = 1 AND l.enabled = 1 AND """ + WANTED + """ ORDER BY l.position, c.position LIMIT 1""")
-    suspend fun byNumber(number: Int, anyCountry: Boolean, countries: Set<String>): Long?
+    @Query("""SELECT c.id FROM channels c JOIN playlists l ON l.id = c.playlistId LEFT JOIN channel_prefs p ON p.channelId = c.id WHERE c.number = :number AND c.present = 1 AND l.enabled = 1 ORDER BY l.position, c.position LIMIT 1""")
+    suspend fun byNumber(number: Int): Long?
     @Query("SELECT * FROM channels WHERE id = :id") suspend fun get(id: Long): ChannelEntity?
     @Query("SELECT * FROM channel_prefs WHERE channelId = :id") suspend fun prefs(id: Long): ChannelPrefsEntity?
     @Upsert suspend fun savePrefs(prefs: ChannelPrefsEntity)
     @Query("SELECT COUNT(*) FROM channels c JOIN playlists l ON l.id = c.playlistId WHERE c.present = 1 AND l.enabled = 1") fun observeCount(): Flow<Int>
-    @Query("""SELECT COUNT(*) FROM channels c JOIN playlists l ON l.id = c.playlistId LEFT JOIN channel_prefs p ON p.channelId = c.id WHERE c.present = 1 AND l.enabled = 1 AND COALESCE(p.hidden, 0) = 0 AND NOT """ + WANTED)
-    fun observeLeftOut(anyCountry: Boolean, countries: Set<String>): Flow<Int>
 
     @Query("SELECT * FROM channels WHERE playlistId = :playlistId AND id > :after ORDER BY id LIMIT :limit") suspend fun pageOf(playlistId: Long, after: Long, limit: Int): List<ChannelEntity>
     @Update suspend fun update(channels: List<ChannelEntity>)
@@ -62,14 +57,14 @@ interface ChannelDao {
     suspend fun purgeAbsent(playlistId: Long)
 
     @Query("""SELECT c.groupTitle AS name, COUNT(*) AS count FROM channels c JOIN playlists l ON l.id = c.playlistId LEFT JOIN channel_prefs p ON p.channelId = c.id
-        WHERE c.present = 1 AND l.enabled = 1 AND c.groupTitle IS NOT NULL AND COALESCE(p.hidden, 0) = 0 AND """ + WANTED + """ GROUP BY c.groupTitle ORDER BY MIN(l.position), MIN(c.position)""")
-    fun observeGroups(anyCountry: Boolean, countries: Set<String>): Flow<List<GroupCount>>
+        WHERE c.present = 1 AND l.enabled = 1 AND c.groupTitle IS NOT NULL AND COALESCE(p.hidden, 0) = 0 GROUP BY c.groupTitle ORDER BY MIN(l.position), MIN(c.position)""")
+    fun observeGroups(): Flow<List<GroupCount>>
     @Query("""SELECT COALESCE(p.countryOverride, c.country) AS country, COUNT(*) AS count FROM channels c JOIN playlists l ON l.id = c.playlistId LEFT JOIN channel_prefs p ON p.channelId = c.id
-        WHERE c.present = 1 AND l.enabled = 1 AND COALESCE(p.countryOverride, c.country) IS NOT NULL AND COALESCE(p.hidden, 0) = 0 AND """ + WANTED + """ GROUP BY 1 ORDER BY 2 DESC""")
-    fun observeCountries(anyCountry: Boolean, countries: Set<String>): Flow<List<CountryCount>>
+        WHERE c.present = 1 AND l.enabled = 1 AND COALESCE(p.countryOverride, c.country) IS NOT NULL AND COALESCE(p.hidden, 0) = 0 GROUP BY 1 ORDER BY 2 DESC""")
+    suspend fun countryCounts(): List<CountryCount>
     @Query("""SELECT c.category AS category, COUNT(*) AS count FROM channels c JOIN playlists l ON l.id = c.playlistId LEFT JOIN channel_prefs p ON p.channelId = c.id
-        WHERE c.present = 1 AND l.enabled = 1 AND c.category IS NOT NULL AND COALESCE(p.hidden, 0) = 0 AND """ + WANTED + """ GROUP BY c.category""")
-    fun observeCategories(anyCountry: Boolean, countries: Set<String>): Flow<List<CategoryCount>>
+        WHERE c.present = 1 AND l.enabled = 1 AND c.category IS NOT NULL AND COALESCE(p.hidden, 0) = 0 GROUP BY c.category""")
+    fun observeCategories(): Flow<List<CategoryCount>>
 
     @Query("SELECT COUNT(*) FROM channel_prefs p JOIN channels c ON c.id = p.channelId JOIN playlists l ON l.id = c.playlistId WHERE p.favorite = 1 AND c.present = 1 AND l.enabled = 1") fun observeFavoriteCount(): Flow<Int>
     @Query("SELECT COALESCE(MAX(favoritePosition), 0) FROM channel_prefs WHERE favorite = 1") suspend fun lastFavoritePosition(): Int
@@ -93,8 +88,8 @@ interface ChannelDao {
     fun observeChanges(): Flow<Int>
 
     @Query("""SELECT c.id FROM channels_fts f JOIN channels c ON c.id = f.rowid JOIN playlists l ON l.id = c.playlistId LEFT JOIN channel_prefs p ON p.channelId = c.id
-        WHERE channels_fts MATCH :fts AND c.present = 1 AND l.enabled = 1 AND COALESCE(p.hidden, 0) = 0 AND """ + WANTED + """ LIMIT :limit""")
-    suspend fun search(fts: String, anyCountry: Boolean, countries: Set<String>, limit: Int): List<Long>
+        WHERE channels_fts MATCH :fts AND c.present = 1 AND l.enabled = 1 AND COALESCE(p.hidden, 0) = 0 LIMIT :limit""")
+    suspend fun search(fts: String, limit: Int): List<Long>
     @Query("""SELECT c.id FROM channel_prefs p JOIN channels c ON c.id = p.channelId JOIN playlists l ON l.id = c.playlistId
         WHERE p.customName LIKE '%' || :text || '%' AND c.present = 1 AND l.enabled = 1 AND p.hidden = 0 LIMIT 20""")
     suspend fun searchCustomNames(text: String): List<Long>
@@ -168,8 +163,8 @@ interface EpgDao {
     @Query("""SELECT r.id AS programmeId, r.title, r.start, r.stop, c.id AS channelId, COALESCE(p.customName, c.name) AS channelName, COALESCE(p.customLogo, c.logo) AS logo
         FROM programmes_fts f JOIN programmes r ON r.id = f.rowid JOIN epg_matches m ON m.epgChannelId = r.epgChannelId JOIN channels c ON c.id = m.channelId
         JOIN playlists l ON l.id = c.playlistId LEFT JOIN channel_prefs p ON p.channelId = c.id
-        WHERE programmes_fts MATCH :fts AND r.stop > :now AND c.present = 1 AND l.enabled = 1 AND COALESCE(p.hidden, 0) = 0 AND """ + WANTED + """ ORDER BY r.start LIMIT :limit""")
-    suspend fun search(fts: String, now: Long, anyCountry: Boolean, countries: Set<String>, limit: Int): List<ProgrammeHit>
+        WHERE programmes_fts MATCH :fts AND r.stop > :now AND c.present = 1 AND l.enabled = 1 AND COALESCE(p.hidden, 0) = 0 ORDER BY r.start LIMIT :limit""")
+    suspend fun search(fts: String, now: Long, limit: Int): List<ProgrammeHit>
 }
 
 @Dao

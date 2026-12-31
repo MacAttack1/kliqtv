@@ -18,7 +18,7 @@ Each entry gives the choice, then why.
 
 **Movies and Series are their own tabs.** Decided by the owner on December 30, 2026. A phone held upright has room for five tabs, so Favorites and Settings moved to the top of Home there. TVs, tablets and phones on their side show all seven.
 
-**The chosen countries limit what is listed.** Decided by the owner on December 30, 2026. Channels, movies and series marked for another country are left out of lists, search and Home. Favorites, your own groups and anything unmarked stay. Settings can show everything. Nothing is deleted.
+**Lists show everything in a playlist, whatever its country.** Decided by the owner on December 31, 2026. A country filter existed in 0.3.0 and was removed in 0.4.0, together with the country question in setup. Sorting out unwanted countries is left to the provider.
 
 **Titles load up front, details on demand.** A library can hold 100,000 titles. The list is imported after the channels and guides. Plots, casts and episodes are fetched when somebody opens a title.
 

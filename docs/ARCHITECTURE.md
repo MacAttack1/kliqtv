@@ -36,7 +36,7 @@ Channels have a stable key (`ChannelIdentity`), so favorites, custom names, logo
 ## TV guide
 
 1. `registry/epg-sources.json` lists sources by country. The app has a copy inside and fetches newer ones from GitHub.
-2. The chosen countries decide which sources are suggested. They also limit which channels, movies and series are listed, which happens in the queries. Changing them never deletes anything.
+2. Sources are suggested by where most of the channels come from, or by the device's region before there are any. Every source can be chosen in Settings. The country of a channel is used only for this and for matching. It never decides what is listed.
 3. `EpgRepository` downloads a source with ETag and Last-Modified, then streams it through `XmltvParser`.
 4. `ChannelMatcher` pairs channels by manual choice, then id, exact name, US call sign, and near-identical name. Numbers must agree exactly, so ESPN never becomes ESPN 2, and every word needs a partner.
 5. A failed source keeps its saved listings, retries with growing delays and shows its state in Settings.

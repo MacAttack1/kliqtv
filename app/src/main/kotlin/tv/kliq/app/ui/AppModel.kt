@@ -29,7 +29,6 @@ enum class Tab { HOME, LIVE, MOVIES, SERIES, FAVORITES, SEARCH, SETTINGS }
 
 /** Screens that open on top of a tab. */
 sealed interface Page {
-    data object Countries : Page
     data object Playlists : Page
     data class PlaylistForm(val id: Long?) : Page
     data class PlaylistDetail(val id: Long) : Page
@@ -124,7 +123,6 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     private suspend fun refreshDue() {
         val s = graph.settings.current(); if (!s.onboarded) return
         if (s.refreshOnWifiOnly && getApplication<android.app.Application>().getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered) return
-        graph.playlists.applyNewRules(graph.settings)
         if (graph.playlists.due().isNotEmpty() || graph.playlists.vodDue().isNotEmpty() || graph.epg.due().isNotEmpty()) RefreshWorker.runNow(getApplication())
     }
 

@@ -61,16 +61,11 @@ class VodImportTest {
         assertFalse(dump().contains("s3cret")); assertFalse(dump().contains("alice")); assertEquals(p.id, saved.id)
     }
 
-    @Test fun `only the chosen countries are listed, except where someone asked`() = runBlocking<Unit> {
-        provider(); add(); rig.countries.value = setOf("US")
-        suspend fun names(f: ChannelFilter = ChannelFilter.All) = rig.channels.rows(rig.channels.ids(f).asList()).map { it.name }
-        assertFalse(names().any { "TF1" in it }); assertEquals(2, names().size); assertEquals(1, rig.channels.leftOut.first())
-        assertEquals(listOf("US"), rig.channels.countries.first().map { it.country }); assertFalse(rig.channels.groups.first().any { "FR" in it.name }); assertTrue(rig.channels.search("TF1").channels.isEmpty())
-        assertEquals(1, names(ChannelFilter.InCountry("FR")).size)
-        assertEquals(listOf("Salt Road", "The Glass Harbour"), titles()); assertFalse(rig.vod.categories(VodKind.MOVIE).first().any { "FR" in it.name }); assertTrue(rig.vod.search("port").isEmpty())
-
-        rig.countries.value = emptySet(); val fr = rig.channels.rows(rig.channels.ids(ChannelFilter.All).asList()).first { "TF1" in it.name }; rig.channels.setFavorite(fr.id, true); val film = rig.vod.search("port").single(); rig.vod.setFavorite(film.id, true)
-        rig.countries.value = setOf("US"); assertTrue(names().any { "TF1" in it }); assertEquals(listOf("Le Port"), titles(filter = VodFilter.Favorites)); assertEquals(0, rig.channels.leftOut.first())
+    @Test fun `everything the provider sends is listed, whatever country it is marked for`() = runBlocking<Unit> {
+        provider(); add(); val names = rig.channels.rows(rig.channels.ids(ChannelFilter.All).asList()).map { it.name }
+        assertEquals(3, names.size); assertTrue(names.any { "TF1" in it }); assertTrue(rig.channels.groups.first().any { "FR" in it.name }); assertEquals(1, rig.channels.search("TF1").channels.size)
+        assertTrue("Le Port" in titles()); assertTrue(rig.vod.categories(VodKind.MOVIE).first().any { "FR" in it.name }); assertEquals("Le Port", rig.vod.search("port").single().title)
+        assertEquals("a filter saved by an older version", ChannelFilter.All, ChannelFilter.parse("country:FR"))
     }
 
     @Test fun `a refresh keeps favorites and places, even while a title is missing`() = runBlocking<Unit> {

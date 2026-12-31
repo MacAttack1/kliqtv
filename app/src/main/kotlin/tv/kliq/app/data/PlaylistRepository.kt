@@ -126,12 +126,6 @@ class PlaylistRepository(
     suspend fun setEnabled(id: Long, enabled: Boolean) = db.playlists().setEnabled(id, enabled)
     suspend fun setRefreshHours(id: Long, hours: Int) = db.playlists().setRefreshHours(id, hours)
 
-    /** Countries are worked out while importing, so better rules need one more import to show. */
-    suspend fun applyNewRules(settings: SettingsStore) {
-        if (settings.current().countryRules == COUNTRY_RULES) return
-        db.playlists().askAgain(); settings.update { it.copy(countryRules = COUNTRY_RULES) }
-    }
-
     suspend fun due(): List<PlaylistEntity> = db.playlists().all().filter {
         // A new version of the app may ask for one more pass by clearing the time of the last one.
         it.enabled && (it.lastAttempt == null || it.refreshHours > 0 && it.type != PlaylistType.M3U_FILE && clock() - it.lastAttempt >= it.refreshHours * 3_600_000L)
@@ -325,7 +319,7 @@ class PlaylistRepository(
 
     private fun PlaylistSecret.account() = XtreamAccount(url, username, password)
 
-    private companion object { const val BATCH = 400; const val TAG = "KliqPlaylist"; const val COUNTRY_RULES = 2; const val VOD_RETRY = 30 * 60_000L; val NO_ANSWER = setOf(Problem.REFUSED, Problem.TLS, Problem.TIMEOUT, Problem.NOT_FOUND, Problem.SERVER) }
+    private companion object { const val BATCH = 400; const val TAG = "KliqPlaylist"; const val VOD_RETRY = 30 * 60_000L; val NO_ANSWER = setOf(Problem.REFUSED, Problem.TLS, Problem.TIMEOUT, Problem.NOT_FOUND, Problem.SERVER) }
 }
 
 internal class Known(val id: Long, val addedAt: Long, val content: Int)

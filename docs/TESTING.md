@@ -12,9 +12,9 @@ Results are from December 30, 2026, version 0.2.0.
 |---|---|
 | `core` | M3U, Xtream and XMLTV parsing, time zones and daylight saving, channel matching, categories, guide windows, registry checks |
 | `PlaylistImportTest` | Import, refresh, failed refresh, files, several playlists, Xtream, logins kept out of the channel table, 10,000 channels |
-| `VodImportTest` | Movies and series from Xtream and M3U, countries, no stored logins, favorites and places through a refresh, one kind failing, 50,000 titles, the upgrade from the 0.2.0 database |
-| `VodTvTest`, `VodPhoneTest`, `VodTabletTest` | Movies, Series, details, player, empty states and the country switch on each kind of screen |
-| `GuideImportTest` | Country choice, several sources, duplicates, outages with saved listings kept, conditional downloads, manual matches |
+| `VodImportTest` | Movies and series from Xtream and M3U, everything listed whatever its country, no stored logins, favorites and places through a refresh, one kind failing, 50,000 titles, the upgrade from the 0.2.0 database |
+| `VodTvTest`, `VodPhoneTest`, `VodTabletTest` | Movies, Series, details, player and empty states on each kind of screen |
+| `GuideImportTest` | Suggested guides, several sources, duplicates, outages with saved listings kept, conditional downloads, manual matches |
 | `PhoneUiTest`, `TabletUiTest`, `TvUiTest`, `TvPagesTest` | The whole app from key press or tap to database: setup, browsing, guide, search, favorites, editing, groups, legal pages |
 | `TranslationsTest` | Every text exists in every language, with the same slots |
 | `AccessibilityTest` | Text contrast of at least 4.5 to 1 in both themes and all accents, touch targets of 48 dp, a spoken name on every control |

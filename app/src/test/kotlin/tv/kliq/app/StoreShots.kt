@@ -27,7 +27,6 @@ import org.robolectric.annotation.Config
 import tv.kliq.app.data.ChannelFilter
 import tv.kliq.app.data.LiveLayout
 import tv.kliq.app.data.PlaylistInput
-import tv.kliq.app.ui.Page
 import tv.kliq.app.ui.Tab
 import tv.kliq.app.ui.theme.FormFactor
 
@@ -53,7 +52,7 @@ class StoreShots {
             rig.graph.playlists.add(PlaylistInput.Url("Home", rig.web.url("/list"))); rig.graph.epg.enabledSources().forEach { rig.graph.epg.refresh(it.id) }
             val ids = rig.graph.channels.ids(ChannelFilter.All); listOf(5, 11, 1, 20, 34).forEach { rig.graph.channels.setFavorite(ids[it], true) }; listOf(18, 9, 32, 27, 3).forEach { rig.graph.channels.recordWatch(ids[it], 600); Thread.sleep(3) }
         }
-        rig.settings { it.copy(countries = setOf("US", "GB", "CA")) }; rig.start(); rig.waitFor("On now")
+        rig.start(); rig.waitFor("On now")
     }
     private fun go(tab: Tab) { rule.runOnUiThread { rig.app.open(tab) }; rule.waitForIdle() }
     /** Logos arrive on the main looper, a little after the rows that hold them. */
@@ -61,7 +60,7 @@ class StoreShots {
     private fun shots() {
         rig.pose("1-home"); go(Tab.LIVE); rig.waitFor("North News"); rig.pose("2-live")
         rule.runOnUiThread { rig.app.live.switchLayout(LiveLayout.GUIDE) }; rig.waitFor("North News"); rig.pose("3-guide"); go(Tab.FAVORITES); rig.waitFor("Change order"); rig.pose("4-favorites")
-        go(Tab.SEARCH); rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("night"); rig.waitFor("Night Train North", exact = false); rig.pose("5-search"); rule.runOnUiThread { rig.app.push(Page.Countries) }; rig.waitFor("Search countries", exact = false); rig.pose("6-countries")
+        go(Tab.SEARCH); rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput("night"); rig.waitFor("Night Train North", exact = false); rig.pose("5-search")
     }
     @Test @Config(qualifiers = "w411dp-h731dp-port-420dpi") fun phone() { open(FormFactor.PHONE, "phone"); shots() }
     @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi") fun tablet() { open(FormFactor.TABLET, "tablet"); shots() }

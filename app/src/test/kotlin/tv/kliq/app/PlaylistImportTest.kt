@@ -96,7 +96,7 @@ class PlaylistImportTest {
         rig.serve("/player_api.php?get_live_categories", """[{"category_id":"1","category_name":"UK | News"}]""")
         rig.serve("/player_api.php?get_live_streams", """[{"num":1,"name":"Sky News","stream_type":"live","stream_id":77,"epg_channel_id":"SkyNews.uk","category_id":"1"}]""")
         val p = rig.playlists.add(PlaylistInput.Xtream("TV", rig.url("/"), "alice", "s3cret"))
-        assertEquals(1_999_999_999_000L, p.expiresAt); assertEquals(listOf("Sky News"), names(ChannelFilter.InCountry("GB"))); assertFalse("s3cret" in dump())
+        assertEquals(1_999_999_999_000L, p.expiresAt); assertFalse("s3cret" in dump())
         val s = rig.playlists.stream(rig.channels.ids(ChannelFilter.All)[0])!!
         assertEquals(rig.url("/live/alice/s3cret/77.ts"), s.url); assertEquals(rig.url("/live/alice/s3cret/77.m3u8"), s.alternateUrl)
         assertEquals("provider guide is registered", 1, rig.epg.sources.first().size)
@@ -120,13 +120,6 @@ class PlaylistImportTest {
         rig.playlists.delete(b.id); assertEquals(emptyList<String>(), names())
     }
 
-    @Test fun `an update with better country rules asks for one more import`() = runBlocking<Unit> {
-        val settings = tv.kliq.app.data.SettingsStore(androidx.datastore.preferences.core.PreferenceDataStoreFactory.create { java.io.File.createTempFile("rules", ".preferences_pb").apply { delete() } })
-        rig.serve("/a", m3u("ESPN")); rig.playlists.add(PlaylistInput.Url("A", rig.url("/a"))); assertTrue(rig.playlists.due().isEmpty())
-        rig.playlists.applyNewRules(settings); assertEquals(1, rig.playlists.due().size); rig.playlists.refresh(rig.playlists.due().single().id)
-        rig.playlists.applyNewRules(settings); assertTrue("only once", rig.playlists.due().isEmpty())
-    }
-
     @Test fun `ten thousand channels import, list and search quickly`() = runBlocking<Unit> {
         rig.serve("/big", m3u(*Array(10_000) { "Channel $it" })); val t0 = System.nanoTime()
         val p = rig.playlists.add(PlaylistInput.Url("Big", rig.url("/big"))); val t1 = System.nanoTime()
@@ -140,7 +133,7 @@ class PlaylistImportTest {
     /** One slow query here once kept Home empty for minutes. Desktop speed is far beyond a TV's, so the limit only catches work that grows with the square of the list. */
     @Test fun `no channel list slows down with the square of its size`() = runBlocking<Unit> {
         rig.serve("/big", m3u(*Array(10_000) { "Channel $it" })); val p = rig.playlists.add(PlaylistInput.Url("Big", rig.url("/big")))
-        val filters = listOf(ChannelFilter.All, ChannelFilter.Favorites, ChannelFilter.Recent, ChannelFilter.Added, ChannelFilter.Hidden, ChannelFilter.Standard(Category.SPORTS), ChannelFilter.InCountry("US"), ChannelFilter.Group("US | Sports"), ChannelFilter.Custom(1), ChannelFilter.Playlist(p.id))
+        val filters = listOf(ChannelFilter.All, ChannelFilter.Favorites, ChannelFilter.Recent, ChannelFilter.Added, ChannelFilter.Hidden, ChannelFilter.Standard(Category.SPORTS), ChannelFilter.Group("US | Sports"), ChannelFilter.Custom(1), ChannelFilter.Playlist(p.id))
         rig.channels.ids(ChannelFilter.All)
         for (f in filters) { val t = System.nanoTime(); rig.channels.ids(f, 20); val ms = (System.nanoTime() - t) / 1_000_000; assertTrue("${f.key} took $ms ms", ms < 400) }
     }

@@ -15,8 +15,6 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import tv.kliq.app.data.ChannelRepository
 import tv.kliq.app.data.EpgRepository
@@ -47,9 +45,8 @@ open class AppGraph(val context: Context) {
     private val downloader by lazy { Downloader(http, context.cacheDir) }
     val registry by lazy { RegistryStore({ context.assets.open("epg-sources.json").bufferedReader().use { it.readText() } }, File(context.filesDir, "epg-sources.json"), BuildConfig.REGISTRY_URL, downloader) }
     val playlists by lazy { PlaylistRepository(db, secrets, downloader, context.contentResolver, File(context.filesDir, "playlists")) }
-    private val countryLimit by lazy { settings.settings.map { it.countryLimit }.distinctUntilChanged() }
-    val channels by lazy { ChannelRepository(db, countryLimit) }
-    val vod by lazy { VodRepository(db, playlists, downloader, countryLimit) }
+    val channels by lazy { ChannelRepository(db) }
+    val vod by lazy { VodRepository(db, playlists, downloader) }
     val epg by lazy { EpgRepository(db, secrets, downloader, registry) }
     /** Null in the Google Play version. */
     open val updater: AppUpdater? by lazy { createUpdater(context, http) }

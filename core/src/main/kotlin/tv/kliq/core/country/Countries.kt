@@ -1,15 +1,9 @@
 package tv.kliq.core.country
 
-data class Country(val code: String, val name: String) {
-    /** Regional-indicator pair, drawn as a flag by the system emoji font. */
-    val flag: String get() = code.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
-}
+data class Country(val code: String, val name: String)
 
 /** Country list generated from the public-domain iptv-org/database data set. */
 object Countries {
-    /** Offered first in onboarding, before the full alphabetical list. */
-    val popular = listOf("US", "GB", "CA", "AU", "DE", "FR", "ES", "IT", "MX", "BR", "IN", "IE", "NL", "PT")
-
     val all: List<Country> by lazy {
         DATA.split('|').map { Country(it.substring(0, 2), it.substring(2)) }
     }
@@ -17,15 +11,6 @@ object Countries {
     val codes: Set<String> by lazy { byCode.keys }
 
     operator fun get(code: String): Country? = byCode[code.uppercase()]
-
-    /** Matches names and codes. Accepts the everyday "UK" and "USA". */
-    fun search(query: String): List<Country> {
-        val q = query.trim()
-        if (q.isEmpty()) return all
-        val code = when (q.uppercase()) { "UK" -> "GB"; "USA" -> "US"; "UAE" -> "AE"; else -> q.uppercase() }
-        return all.filter { it.name.contains(q, ignoreCase = true) || it.code == code }
-            .sortedWith(compareBy({ it.code != code }, { !it.name.startsWith(q, ignoreCase = true) }, { it.name }))
-    }
 
     private const val DATA =
         "AFAfghanistan|AXAland|ALAlbania|DZAlgeria|ASAmerican Samoa|ADAndorra|AOAngola|AIAnguilla|AQAntarctica|" +

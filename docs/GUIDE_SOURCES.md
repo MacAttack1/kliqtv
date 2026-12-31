@@ -13,7 +13,7 @@ Country names and codes come from iptv-org/database, which is in the public doma
 
 ## How the app handles this
 
-- Nothing is downloaded until the viewer turns a guide on. The setup screen suggests sources for the chosen countries.
+- Nothing is downloaded until the viewer turns a guide on. The setup screen suggests sources that fit the channels.
 - Each source is named, and the app says the guides are published by independent projects and may stop at any time.
 - Guides go straight from the publisher to the viewer's device. KLIQ TV does not host or repackage them.
 - A guide that comes with the viewer's own playlist or Xtream login is always preferred, and needs none of the above.

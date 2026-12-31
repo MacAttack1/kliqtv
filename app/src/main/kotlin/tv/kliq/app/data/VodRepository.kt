@@ -2,13 +2,9 @@ package tv.kliq.app.data
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import tv.kliq.app.data.db.KliqDatabase
 import tv.kliq.app.data.db.PlaylistEntity
@@ -37,14 +33,12 @@ sealed interface VodFilter {
 
 enum class VodSort { NEWEST, TITLE, RATING }
 
-/** @param limit the countries lists are limited to. An empty set means no limit. */
-@OptIn(ExperimentalCoroutinesApi::class)
-class VodRepository(private val db: KliqDatabase, private val playlists: PlaylistRepository, private val downloader: Downloader, private val limit: Flow<Set<String>> = flowOf(emptySet()), private val clock: () -> Long = System::currentTimeMillis) {
+class VodRepository(private val db: KliqDatabase, private val playlists: PlaylistRepository, private val downloader: Downloader, private val clock: () -> Long = System::currentTimeMillis) {
     private val dao = db.vod()
     private val details = object : LinkedHashMap<Long, XtreamDetails>(16, 0.75f, true) { override fun removeEldestEntry(eldest: Map.Entry<Long, XtreamDetails>) = size > 24 }
 
-    val changes: Flow<Long> = combine(dao.observeChanges(), limit) { changes, countries -> changes * 31 + countries.hashCode() }.distinctUntilChanged()
-    fun categories(kind: VodKind): Flow<List<VodCategoryEntity>> = limit.flatMapLatest { dao.observeCategories(kind, it.isEmpty(), it) }.distinctUntilChanged()
+    val changes: Flow<Long> = dao.observeChanges().distinctUntilChanged()
+    fun categories(kind: VodKind): Flow<List<VodCategoryEntity>> = dao.observeCategories(kind).distinctUntilChanged()
 
     /** Ordered ids, which cost 8 bytes each, so a list of any length can be held and scrolled. [kind] is null for both. */
     suspend fun ids(kind: VodKind?, filter: VodFilter, sort: VodSort = VodSort.NEWEST, most: Int = Int.MAX_VALUE): LongArray {
@@ -57,16 +51,13 @@ class VodRepository(private val db: KliqDatabase, private val playlists: Playlis
             VodFilter.Watching -> { joins.append(" JOIN (SELECT itemId, finished, MAX(watchedAt) AS at FROM vod_progress GROUP BY itemId) p ON p.itemId = v.id"); where += " AND p.finished = 0"; order = "p.at DESC" }
             is VodFilter.InCategory -> { where += " AND v.categoryId = ?"; args += filter.id }
         }
-        val countries = if (filter == VodFilter.Favorites || filter == VodFilter.Watching) emptySet() else limit.first()
-        if (countries.isNotEmpty()) { where += " AND (v.country IS NULL OR v.country IN (${countries.joinToString { "?" }}))"; args.addAll(countries) }
         args += most
         return dao.ids(SimpleSQLiteQuery("SELECT v.id FROM vod_items v JOIN playlists l ON l.id = v.playlistId$joins WHERE $where ORDER BY $order LIMIT ?", args.toTypedArray())).toLongArray()
     }
 
     suspend fun search(text: String): List<VodRow> {
-        val fts = SearchQuery.toFts(text) ?: return emptyList(); val countries = limit.first()
-        val where = if (countries.isEmpty()) "" else " AND (v.country IS NULL OR v.country IN (${countries.joinToString { "?" }}))"
-        return rows(dao.ids(SimpleSQLiteQuery("SELECT v.id FROM vod_fts JOIN vod_items v ON v.id = vod_fts.rowid JOIN playlists l ON l.id = v.playlistId WHERE vod_fts MATCH ? AND v.present = 1 AND l.enabled = 1 AND v.adult = 0$where LIMIT 40", (listOf(fts) + countries).toTypedArray())))
+        val fts = SearchQuery.toFts(text) ?: return emptyList()
+        return rows(dao.ids(SimpleSQLiteQuery("SELECT v.id FROM vod_fts JOIN vod_items v ON v.id = vod_fts.rowid JOIN playlists l ON l.id = v.playlistId WHERE vod_fts MATCH ? AND v.present = 1 AND l.enabled = 1 AND v.adult = 0 LIMIT 40", arrayOf(fts))))
     }
 
     /** Rows in the order asked for. */

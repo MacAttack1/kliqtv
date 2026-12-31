@@ -29,10 +29,9 @@ class TvPagesTest {
 
     @Test fun `setup by remote`() {
         rig.start(onboarded = false); rig.waitFor("Get started"); rig.shot("setup-1-welcome"); rig.press(KEYCODE_DPAD_CENTER)
-        rig.waitFor("Which countries do you watch?"); rig.shot("setup-2-countries"); rig.focused("Continue with 1"); rig.press(KEYCODE_DPAD_CENTER)
-        rig.waitFor("Add your playlist"); rig.shot("setup-3-playlist"); rig.focused("M3U address"); rig.press(KEYCODE_BACK); rig.waitFor("Which countries do you watch?")
+        rig.waitFor("Add your playlist"); rig.shot("setup-2-playlist"); rig.focused("M3U address"); rig.press(KEYCODE_BACK); rig.waitFor("Get started")
         rig.press(KEYCODE_DPAD_CENTER); rig.waitFor("Add your playlist"); rig.focused("M3U address"); rig.press(KEYCODE_DPAD_LEFT); rig.focused("Skip for now"); rig.press(KEYCODE_DPAD_CENTER)
-        rig.waitFor("Add a TV guide"); rig.waitFor("Use ", exact = false); rig.shot("setup-4-guide"); rig.press(KEYCODE_DPAD_CENTER); rig.waitFor("You are all set"); rig.shot("setup-5-done")
+        rig.waitFor("Add a TV guide"); rig.waitFor("Use ", exact = false); rig.shot("setup-3-guide"); rig.press(KEYCODE_DPAD_CENTER); rig.waitFor("You are all set"); rig.shot("setup-4-done")
         rig.press(KEYCODE_DPAD_CENTER); rig.waitFor("Add a playlist to start watching"); rig.shot("home-empty"); rig.focused("Add playlist")
     }
 
@@ -73,7 +72,7 @@ class TvPagesTest {
     @Test fun `every settings page opens and closes`() {
         rig.seed(); rig.start(); rig.go(Tab.SETTINGS); rig.waitFor("Playlists"); rig.shot("settings"); rig.focused("Playlists")
         val id = runBlocking { rig.graph.db.playlists().all().first().id }; val channel = rig.app.live.ids[0]
-        listOf(Page.Playlists to "Add playlist", Page.PlaylistDetail(id) to "Refresh now", Page.PlaylistForm(null) to "Playlist address", Page.GuideSources to "Update guides now", Page.Countries to "Select all", Page.Playback to "Picture size",
+        listOf(Page.Playlists to "Add playlist", Page.PlaylistDetail(id) to "Refresh now", Page.PlaylistForm(null) to "Playlist address", Page.GuideSources to "Update guides now", Page.Playback to "Picture size",
             Page.Appearance to "Theme", Page.HomeLayout to "Rows with nothing in them stay out of the way by themselves.", Page.HiddenChannels to "No channels are hidden", Page.Groups to "New group", Page.About to "Privacy policy", Page.GuideMatch(channel) to "Linked automatically")
             .forEach { (page, text) -> rule.runOnUiThread { rig.app.push(page) }; rig.waitFor(text); rig.anythingFocused(page.toString()); rig.shot("page-${page.toString().substringBefore('(').lowercase()}"); rig.press(KEYCODE_BACK); rig.until("$page closed") { rig.app.pages.isEmpty() } }
         rig.focused("Playlists")

@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import tv.kliq.core.category.ChannelCountry
 
 enum class ThemeMode { DARK, LIGHT, SYSTEM }
 enum class Accent { AMBER, TIDE, IRIS, CORAL, SKY }
@@ -32,9 +31,6 @@ data class Settings(
     val onboarded: Boolean = false,
     val theme: ThemeMode = ThemeMode.DARK,
     val accent: Accent = Accent.AMBER,
-    val countries: Set<String> = emptySet(),
-    /** Channels, movies and series of countries nobody chose are left out unless this is on. */
-    val showOtherCountries: Boolean = false,
     val liveLayout: LiveLayout = LiveLayout.LIST,
     val startScreen: StartScreen = StartScreen.HOME,
     val aspect: AspectMode = AspectMode.FIT,
@@ -53,11 +49,7 @@ data class Settings(
     val pictureInPicture: Boolean = true,
     /** Interface language, or null to follow the device. */
     val language: String? = null,
-    /** Which version of the country rules last sorted the playlists. */
-    val countryRules: Int = 0,
 ) {
-    /** The countries lists are limited to, or an empty set for no limit. */
-    val countryLimit: Set<String> get() = if (showOtherCountries) emptySet() else ChannelCountry.wanted(countries)
 }
 
 private val Context.settingsStore by preferencesDataStore("settings")
@@ -74,25 +66,25 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     suspend fun update(change: (Settings) -> Settings) {
         store.edit { p ->
             val s = change(read(p))
-            p[ONBOARDED] = s.onboarded; p[THEME] = s.theme.name; p[ACCENT] = s.accent.name; p[COUNTRIES] = s.countries; p[OTHER_COUNTRIES] = s.showOtherCountries
+            p[ONBOARDED] = s.onboarded; p[THEME] = s.theme.name; p[ACCENT] = s.accent.name
             p[LAYOUT] = s.liveLayout.name; p[START] = s.startScreen.name; p[ASPECT] = s.aspect.name; p[BUFFER] = s.buffer.name
             p.setOrRemove(AUDIO, s.audioLanguage); p.setOrRemove(SUBTITLE, s.subtitleLanguage); p[SUBTITLES_ON] = s.subtitlesOn
             p[LOGO] = s.logoSize.name; p[GUIDE_HOURS] = s.guideHours; p[WIFI] = s.refreshOnWifiOnly; p.setOrRemove(LAST_CHANNEL, s.lastChannel)
             p[LAST_FILTER] = s.lastFilter; p[HIDDEN_FILTERS] = s.hiddenFilters; p[FAVORITE_FILTERS] = s.favoriteFilters
-            p[HOME] = s.homeSections.joinToString(",") { it.name }; p[HOME_KNOWN] = HomeSection.entries.joinToString(",") { it.name }; p[PIP] = s.pictureInPicture; p.setOrRemove(LANGUAGE, s.language); p[COUNTRY_RULES] = s.countryRules
+            p[HOME] = s.homeSections.joinToString(",") { it.name }; p[HOME_KNOWN] = HomeSection.entries.joinToString(",") { it.name }; p[PIP] = s.pictureInPicture; p.setOrRemove(LANGUAGE, s.language)
         }
     }
 
     private fun read(p: Preferences): Settings {
         val d = Settings()
         return Settings(
-            onboarded = p[ONBOARDED] ?: d.onboarded, theme = p[THEME].enum(d.theme), accent = p[ACCENT].enum(d.accent), countries = p[COUNTRIES] ?: d.countries, showOtherCountries = p[OTHER_COUNTRIES] ?: d.showOtherCountries,
+            onboarded = p[ONBOARDED] ?: d.onboarded, theme = p[THEME].enum(d.theme), accent = p[ACCENT].enum(d.accent),
             liveLayout = p[LAYOUT].enum(d.liveLayout), startScreen = p[START].enum(d.startScreen), aspect = p[ASPECT].enum(d.aspect), buffer = p[BUFFER].enum(d.buffer),
             audioLanguage = p[AUDIO], subtitleLanguage = p[SUBTITLE], subtitlesOn = p[SUBTITLES_ON] ?: d.subtitlesOn, logoSize = p[LOGO].enum(d.logoSize),
             guideHours = p[GUIDE_HOURS] ?: d.guideHours, refreshOnWifiOnly = p[WIFI] ?: d.refreshOnWifiOnly, lastChannel = p[LAST_CHANNEL], lastFilter = p[LAST_FILTER] ?: d.lastFilter,
             hiddenFilters = p[HIDDEN_FILTERS] ?: d.hiddenFilters, favoriteFilters = p[FAVORITE_FILTERS] ?: d.favoriteFilters,
             homeSections = homeSections(p[HOME], p[HOME_KNOWN]),
-            pictureInPicture = p[PIP] ?: d.pictureInPicture, language = p[LANGUAGE], countryRules = p[COUNTRY_RULES] ?: 0,
+            pictureInPicture = p[PIP] ?: d.pictureInPicture, language = p[LANGUAGE],
         )
     }
 
@@ -109,9 +101,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     private companion object {
         val FIRST_SECTIONS = listOf("CONTINUE", "FAVORITES", "RECENT", "ON_NOW", "CATEGORIES", "ADDED", "PLAYLISTS")
-        val COUNTRY_RULES = androidx.datastore.preferences.core.intPreferencesKey("country_rules")
         val ONBOARDED = booleanPreferencesKey("onboarded"); val THEME = stringPreferencesKey("theme"); val ACCENT = stringPreferencesKey("accent")
-        val COUNTRIES = stringSetPreferencesKey("countries"); val OTHER_COUNTRIES = booleanPreferencesKey("other_countries"); val HOME_KNOWN = stringPreferencesKey("home_sections_known"); val LAYOUT = stringPreferencesKey("live_layout"); val START = stringPreferencesKey("start_screen")
+        val HOME_KNOWN = stringPreferencesKey("home_sections_known"); val LAYOUT = stringPreferencesKey("live_layout"); val START = stringPreferencesKey("start_screen")
         val ASPECT = stringPreferencesKey("aspect"); val BUFFER = stringPreferencesKey("buffer"); val AUDIO = stringPreferencesKey("audio_language")
         val SUBTITLE = stringPreferencesKey("subtitle_language"); val SUBTITLES_ON = booleanPreferencesKey("subtitles_on"); val LOGO = stringPreferencesKey("logo_size")
         val GUIDE_HOURS = intPreferencesKey("guide_hours"); val WIFI = booleanPreferencesKey("refresh_wifi_only"); val LAST_CHANNEL = longPreferencesKey("last_channel")

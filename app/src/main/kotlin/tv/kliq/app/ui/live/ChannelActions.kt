@@ -44,7 +44,7 @@ fun ChannelActions(app: AppModel, channel: ChannelRow, onClose: () -> Unit) {
     KSheet(onClose, channel.name) {
         KRow(tr("Watch"), { app.watch(channel.id, true); onClose() }, icon = KIcons.Play)
         KRow(if (channel.favorite) tr("Remove from favorites") else tr("Add to favorites"), { app.live.toggleFavorite(channel.id, !channel.favorite); onClose() }, icon = if (channel.favorite) KIcons.StarFilled else KIcons.Star)
-        KRow(tr("Edit channel"), { app.live.fullscreen = false; app.push(Page.ChannelEditor(channel.id)); onClose() }, detail = tr("Name, logo, country and groups"), icon = KIcons.Edit)
+        KRow(tr("Edit channel"), { app.live.fullscreen = false; app.push(Page.ChannelEditor(channel.id)); onClose() }, detail = tr("Name, logo and groups"), icon = KIcons.Edit)
         KRow(tr("Match to the guide"), { app.live.fullscreen = false; app.push(Page.GuideMatch(channel.id)); onClose() }, detail = if (channel.epgChannelId == null) tr("No listings are linked yet") else tr("Listings are linked"), icon = KIcons.Guide)
         KRow(if (hidden) tr("Show in lists again") else tr("Hide channel"), { app.launch { app.graph.channels.setHidden(channel.id, !hidden) }; onClose() }, detail = if (hidden) null else tr("Bring it back from Settings"), icon = if (hidden) KIcons.Show else KIcons.Hide)
     }

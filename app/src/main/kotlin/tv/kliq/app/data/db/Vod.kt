@@ -109,9 +109,8 @@ interface VodDao {
     suspend fun rows(ids: List<Long>): List<VodRow>
 
     @Query("SELECT * FROM vod_items WHERE id = :id") suspend fun item(id: Long): VodItemEntity?
-    @Query("""SELECT c.* FROM vod_categories c JOIN playlists l ON l.id = c.playlistId WHERE c.kind = :kind AND c.count > 0 AND l.enabled = 1
-        AND (:anyCountry OR c.country IS NULL OR c.country IN (:countries)) ORDER BY l.position, l.id, c.position""")
-    fun observeCategories(kind: VodKind, anyCountry: Boolean, countries: Set<String>): Flow<List<VodCategoryEntity>>
+    @Query("""SELECT c.* FROM vod_categories c JOIN playlists l ON l.id = c.playlistId WHERE c.kind = :kind AND c.count > 0 AND l.enabled = 1 ORDER BY l.position, l.id, c.position""")
+    fun observeCategories(kind: VodKind): Flow<List<VodCategoryEntity>>
     @Query("SELECT * FROM vod_categories WHERE id = :id") suspend fun category(id: Long): VodCategoryEntity?
 
     /** Changes when titles, favorites or places do. */

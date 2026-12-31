@@ -52,9 +52,7 @@ import tv.kliq.app.ui.vod.Shelf
 import tv.kliq.app.ui.vod.VodActions
 import tv.kliq.app.ui.components.ChannelLogo
 import tv.kliq.app.ui.components.FocusScope
-import tv.kliq.app.ui.components.KButton
 import tv.kliq.app.ui.components.KChip
-import tv.kliq.app.ui.components.Notice
 import tv.kliq.app.ui.components.KSurface
 import tv.kliq.app.ui.components.ProgressLine
 import tv.kliq.app.ui.components.SectionTitle
@@ -92,7 +90,6 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
     val changes by app.graph.channels.changes.collectAsState(0); val playlists by app.graph.playlists.playlists.collectAsState(null)
     var data by remember { mutableStateOf<HomeData?>(null) }; var actions by remember { mutableStateOf<ChannelRow?>(null) }; var title by remember { mutableStateOf<VodRow?>(null) }
     LaunchedEffect(app.vod.version) { app.vod.loadShelf(null, VodFilter.Watching); app.vod.loadShelf(null, VodFilter.All) }
-    val leftOut by app.graph.channels.leftOut.collectAsState(0)
     // A guide or playlist import changes the database many times a second. Each load runs to its end and then
     // rests, so the screen fills at once during an import and costs little while it goes on.
     LaunchedEffect(Unit) { snapshotFlow { listOf(changes, app.live.now, playlists, app.live.choices.categories) }.conflate().collect {
@@ -116,9 +113,6 @@ fun HomeScreen(app: AppModel, settings: Settings, entry: FocusRequester) {
             if (!tv) item(key = "brand") { Row(Modifier.fillMaxWidth().padding(start = side, end = Space.s), verticalAlignment = Alignment.CenterVertically) {
                 Wordmark(height = 22.dp); Spacer(Modifier.weight(1f))
                 if (!wide) { KIconButton(KIcons.Star, tr("Favorites"), { app.open(Tab.FAVORITES) }); KIconButton(KIcons.Settings, tr("Settings"), { app.open(Tab.SETTINGS) }) }
-            } }
-            if (leftOut > 0 && d.rows.values.all { it.isEmpty() }) item(key = "countries") { Notice(tr("No channels from your countries"), tr("Your playlist marks all of its channels for other countries."), Modifier.padding(horizontal = side - Space.l), KIcons.Globe) {
-                KButton(tr("Change countries"), { app.push(Page.Countries) }, primary = true); KButton(tr("Show other countries"), { app.change { it.copy(showOtherCountries = true) } })
             } }
             settings.homeSections.forEach { section ->
                 when (section) {

@@ -27,7 +27,7 @@ MOVIES AND SERIES
 
 SET UP IN MINUTES
 • Add an M3U or M3U8 address, a playlist file, or an Xtream login.
-• Choose your countries. Lists leave out what your playlist marks for others, and matching TV guides are found for you.
+• TV guides that fit your channels are found for you.
 • Or add your own XMLTV guide.
 • Guide listings are matched to your channels automatically, and you can correct any of them.
 

@@ -29,8 +29,8 @@ class VodTvTest {
     @After fun close() = rig.close()
 
     @Test fun `a movie by remote, from the rail to resuming`() {
-        rig.seed(); rig.seedVod(); rig.settings { it.copy(countries = setOf("US")) }; rig.start(); rig.waitFor("Browse channels"); rig.press(KEYCODE_DPAD_LEFT); rig.shot("rail"); rig.press(KEYCODE_DPAD_DOWN, 2); rig.focused("Movies"); rig.press(KEYCODE_DPAD_CENTER)
-        rig.waitFor("Newly added"); rig.waitFor("The Glass Harbour"); assertTrue("another country's shelf stays out", rig.app.vod.categories[VodKind.MOVIE]!!.none { "FR" in it.name }); rig.shot("movies")
+        rig.seed(); rig.seedVod(); rig.start(); rig.waitFor("Browse channels"); rig.press(KEYCODE_DPAD_LEFT); rig.shot("rail"); rig.press(KEYCODE_DPAD_DOWN, 2); rig.focused("Movies"); rig.press(KEYCODE_DPAD_CENTER)
+        rig.waitFor("Newly added"); rig.waitFor("The Glass Harbour"); assertTrue("every shelf is listed", rig.app.vod.categories[VodKind.MOVIE]!!.any { "FR" in it.name }); rig.shot("movies")
         rig.focused("The Glass Harbour"); rig.press(KEYCODE_DPAD_DOWN); rig.focused("The Glass Harbour"); rig.shot("movies-focus"); rig.press(KEYCODE_DPAD_UP); rig.shot("movies-up"); rig.press(KEYCODE_DPAD_RIGHT); rig.focused("Night Train North"); rig.press(KEYCODE_DPAD_CENTER); rig.waitFor("A mapmaker", exact = false); rig.focused("Play"); rig.shot("movie")
         rig.press(KEYCODE_DPAD_CENTER); rig.until("the film plays") { rig.app.vod.playing?.item?.title == "Night Train North" }; assertTrue(rig.app.fullscreen); rig.waitFor("Position"); rig.shot("player")
         val id = rig.app.vod.playing!!.item.id; runBlocking { rig.graph.vod.saveProgress(id, "", 2_400_000, 6_480_000, null) }
@@ -55,9 +55,11 @@ class VodTvTest {
     }
 
     @Test fun `each empty state says what is going on`() {
-        rig.seed(20); rig.start(); rig.go(Tab.MOVIES); rig.waitFor("Getting your movies", exact = false); rig.shot("loading")
-        val id = runBlocking { rig.graph.db.playlists().all().single().id }; runBlocking { rig.graph.db.playlists().markVodFailed(id, 1, tv.kliq.app.data.net.Problem.SERVER.message, 0, 0) }; rig.waitFor("Your movies could not be loaded"); rig.focused("Try again"); rig.shot("failed")
-        runBlocking { rig.graph.db.playlists().markVodSuccess(id, 2, 0, 0) }; rig.waitFor("No movies here"); rig.shot("none"); rig.focused("Open Live TV")
+        // The provider answers when the test says so. Otherwise the screen's own request may finish at any point.
+        rig.seed(20); val answer = java.util.concurrent.CountDownLatch(1); rig.web.routes["/list"] = { answer.await(20, java.util.concurrent.TimeUnit.SECONDS); mockwebserver3.MockResponse(code = 500) }
+        rig.start(); rig.go(Tab.MOVIES); rig.waitFor("Getting your movies", exact = false); rig.shot("loading")
+        val id = runBlocking { rig.graph.db.playlists().all().single().id }; answer.countDown(); rig.waitFor("Your movies could not be loaded"); rig.focused("Try again"); rig.shot("failed")
+        runBlocking { rig.graph.db.playlists().markVodSuccess(id, System.currentTimeMillis(), 0, 0) }; rig.waitFor("No movies here"); rig.shot("none"); rig.focused("Open Live TV")
     }
 }
 
@@ -76,10 +78,8 @@ class VodPhoneTest {
         tap("Series"); rig.waitFor("House on Mill Lane"); tap("House on Mill Lane"); rig.waitFor("Season 2"); tap("Season 2"); rig.shot("series-page"); rig.back(); tap("Home"); tap("Settings"); assertEquals(Tab.SETTINGS, rig.app.tab)
     }
 
-    @Test fun `channels of other countries stay out until asked for`() {
-        rig.seedVod(); rig.settings { it.copy(countries = setOf("US")) }; rig.start(); rig.go(Tab.LIVE); rig.waitFor("Beacon News", exact = false); assertEquals(1, rig.app.live.ids.size); rig.shot("live-us")
-        rig.go(Tab.SETTINGS); rig.waitFor("1 channel left out now"); rig.shot("settings"); tap("Show other countries"); rig.until("all channels") { rig.app.live.ids.size == 2 }
-        rig.settings { it.copy(countries = setOf("JP"), showOtherCountries = false) }; rig.go(Tab.LIVE); rig.waitFor("No channels from your countries"); rig.shot("live-none")
+    @Test fun `every channel is listed, whatever country it is marked for`() {
+        rig.seedVod(); rig.start(); rig.go(Tab.LIVE); rig.waitFor("Beacon News", exact = false); assertEquals(2, rig.app.live.ids.size); rig.shot("live-all"); rig.go(Tab.SETTINGS); rig.waitFor("TV guide"); rig.shot("settings")
     }
 }
 

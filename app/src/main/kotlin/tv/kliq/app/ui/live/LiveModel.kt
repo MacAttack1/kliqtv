@@ -21,7 +21,6 @@ import tv.kliq.app.data.NowNext
 import tv.kliq.app.data.Settings
 import tv.kliq.app.data.db.CategoryCount
 import tv.kliq.app.data.db.ChannelRow
-import tv.kliq.app.data.db.CountryCount
 import tv.kliq.app.data.db.CustomGroupEntity
 import tv.kliq.app.data.db.GroupCount
 import tv.kliq.app.data.db.ProgrammeRow
@@ -41,7 +40,7 @@ class LiveRow(val channel: ChannelRow, val programmes: List<ProgrammeRow>) {
 /** Everything a person can narrow Live TV down to, with empty choices already removed. */
 data class FilterChoices(
     val hasFavorites: Boolean = false, val hasRecent: Boolean = false, val custom: List<CustomGroupEntity> = emptyList(), val categories: List<CategoryCount> = emptyList(),
-    val countries: List<CountryCount> = emptyList(), val groups: List<GroupCount> = emptyList(),
+    val groups: List<GroupCount> = emptyList(),
 )
 
 /**
@@ -93,8 +92,8 @@ class LiveModel(private val graph: AppGraph, private val scope: CoroutineScope, 
         scope.launch { graph.epg.sources.drop(1).debounce(400).collect { invalidate() } }
         scope.launch {
             val c = graph.channels
-            combine(combine(c.favoriteCount, c.historyCount, c.customGroups, ::Triple), c.categories, c.countries, c.groups) { (favorites, history, custom), categories, countries, groups ->
-                FilterChoices(favorites > 0, history > 0, custom, categories, countries, groups)
+            combine(combine(c.favoriteCount, c.historyCount, c.customGroups, ::Triple), c.categories, c.groups) { (favorites, history, custom), categories, groups ->
+                FilterChoices(favorites > 0, history > 0, custom, categories, groups)
             }.debounce(200).collect { choices = it }
         }
         scope.launch { while (true) { delay(60_000 - clock() % 60_000); tick() } }

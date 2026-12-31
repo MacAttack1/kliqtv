@@ -1,5 +1,6 @@
 package tv.kliq.app.data
 
+import java.util.Locale
 import android.net.Uri
 import android.util.Log
 import android.util.Xml
@@ -79,10 +80,19 @@ class EpgRepository(
     /** Id of the source being refreshed now, for the settings screen. */
     val refreshing: StateFlow<Long?> = refreshingState
 
-    suspend fun suggested(countries: Set<String>): List<RegistrySource> = registry.current().forCountries(countries)
+    /** Every free guide the app knows. */
+    suspend fun known(): List<RegistrySource> = registry.current().sources
+
+    /** Guides for where most of the channels come from, or for the device's own region while that is not known. */
+    suspend fun suggested(): List<RegistrySource> {
+        val region = Locale.getDefault().country
+        // In a playlist AR nearly always means Arabic, not Argentina.
+        val counts = db.channels().countryCounts().filter { it.country != "AR" || region == "AR" }; val total = counts.sumOf { it.count }
+        return registry.current().forCountries(counts.filter { it.count * 10 >= total }.take(3).map { it.country }.toSet().ifEmpty { setOf(region) })
+    }
 
     /**
-     * Makes the registry sources match [ids]. Removing a country removes its sources and their
+     * Makes the registry sources match [ids]. A source left out is removed with its
      * listings. Channels are never touched.
      */
     suspend fun chooseRegistrySources(ids: Set<String>) {
@@ -100,14 +110,6 @@ class EpgRepository(
             )
         }
         rematch()
-    }
-
-    /** Keeps registry sources in step with a changed country selection, respecting ones already turned off. */
-    suspend fun onCountriesChanged(old: Set<String>, new: Set<String>) {
-        val current = dao.sources().mapNotNull { it.registryId }.toSet()
-        val dropped = suggested(old).map { it.id }.toSet() - suggested(new).map { it.id }.toSet()
-        val added = suggested(new - old).filter { it.recommended }.map { it.id }.toSet()
-        chooseRegistrySources(current - dropped + added)
     }
 
     suspend fun addCustom(name: String, address: String): Long {

@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tv.kliq.app.data.EpgRepository
-import tv.kliq.app.data.Settings
 import tv.kliq.app.data.db.EpgSourceEntity
 import tv.kliq.app.data.db.SourceKind
 import tv.kliq.app.data.net.FriendlyException
@@ -66,7 +65,7 @@ fun guideStatus(s: EpgSourceEntity, refreshing: Boolean, now: Long = System.curr
     }
 }
 
-/** Checklist of the guides known for the chosen countries. */
+/** Checklist of the guides known the app knows. */
 fun LazyListScope.guidePicker(sources: List<RegistrySource>, chosen: Set<String>, onChange: (Set<String>) -> Unit) = items(sources, key = { "guide:${it.id}" }) { s ->
     val on = s.id in chosen
     KRow(s.name, { onChange(if (on) chosen - s.id else chosen + s.id) }, Modifier.semantics { role = Role.Checkbox; stateDescription = if (on) tr("Selected") else tr("Not selected") },
@@ -74,21 +73,20 @@ fun LazyListScope.guidePicker(sources: List<RegistrySource>, chosen: Set<String>
 }
 
 @Composable
-fun GuideSourcesPage(app: AppModel, settings: Settings) {
+fun GuideSourcesPage(app: AppModel) {
     val sources by app.graph.epg.sources.collectAsState(null); val refreshing by app.graph.epg.refreshing.collectAsState()
-    val suggested by produceState(emptyList<RegistrySource>(), settings.countries) { value = app.graph.epg.suggested(settings.countries) }
+    val suggested by produceState(emptyList<RegistrySource>()) { value = app.graph.epg.suggested() }; val known by produceState(emptyList<RegistrySource>()) { value = app.graph.epg.known() }; var showAll by rememberSaveable { mutableStateOf(false) }
     var open by remember { mutableStateOf<Long?>(null) }; var adding by remember { mutableStateOf(false) }
     PageScaffold(tr("TV guide"), app::pop, detail = tr("Listings are matched to your channels by name. Channels keep working without them.")) {
         val list = sources ?: return@PageScaffold
         item(key = "refresh") { KRow(tr("Update guides now"), { RefreshWorker.runNow(app.getApplication(), force = true) }, icon = KIcons.Refresh, detail = if (refreshing != null) tr("Updating in the background") else list.mapNotNull { it.lastSuccess }.maxOrNull()?.let { tr("Last updated {0}", ago(it).replaceFirstChar(Char::lowercase)) }, enabled = list.isNotEmpty()) }
-        item(key = "countries") { KRow(tr("Countries"), { app.push(Page.Countries) }, icon = KIcons.Globe, value = countrySummary(settings.countries)) }
         if (list.isNotEmpty()) section(tr("In use"))
         items(list, key = { it.id }) { s -> KRow(s.shown(), { open = s.id }, detail = guideStatus(s, refreshing == s.id), icon = if (s.failures >= 3) KIcons.Warning else KIcons.Guide) }
         section(tr("Add a guide"))
         item(key = "own") { KRow(tr("Enter a guide address"), { adding = true }, icon = KIcons.Link, detail = tr("An XMLTV file, .xml or .gz")) }
-        val used = list.mapNotNull { it.registryId }.toSet(); val more = suggested.filter { it.id !in used }
+        val used = list.mapNotNull { it.registryId }.toSet(); val more = (if (showAll) known else suggested).filter { it.id !in used }
         if (more.isNotEmpty()) { note(tr(GUIDE_NOTE)); guidePicker(more, emptySet()) { picked -> app.launch { app.graph.epg.chooseRegistrySources(used + picked); RefreshWorker.runNow(app.getApplication()) } } }
-        else if (settings.countries.isEmpty()) note(tr("Choose your countries to see guides for them."))
+        if (!showAll && known.isNotEmpty()) item(key = "all") { KRow(tr("Show all free guides"), { showAll = true }, icon = KIcons.Guide, value = known.size.toString()) }
     }
     sources?.find { it.id == open }?.let { s -> GuideSourceSheet(app, s, refreshing == s.id) { open = null } }
     if (adding) AddGuideDialog(app) { adding = false }

@@ -2,14 +2,9 @@ package tv.kliq.app.data
 
 import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.runningFold
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import tv.kliq.app.data.db.ChannelEntity
 import tv.kliq.app.data.db.ChannelPrefsEntity
@@ -31,7 +26,6 @@ sealed class ChannelFilter(val key: String) {
     data object Added : ChannelFilter("added")
     data object Hidden : ChannelFilter("hidden")
     data class Standard(val category: Category) : ChannelFilter("category:${category.name}")
-    data class InCountry(val code: String) : ChannelFilter("country:$code")
     data class Group(val name: String) : ChannelFilter("group:$name")
     data class Custom(val id: Long) : ChannelFilter("custom:$id")
     data class Playlist(val id: Long) : ChannelFilter("playlist:$id")
@@ -42,7 +36,7 @@ sealed class ChannelFilter(val key: String) {
             return when (key.substringBefore(':')) {
                 "favorites" -> Favorites; "recent" -> Recent; "added" -> Added; "hidden" -> Hidden
                 "category" -> Category.entries.find { it.name == value }?.let(::Standard) ?: All
-                "country" -> InCountry(value); "group" -> Group(value)
+                "group" -> Group(value)
                 "custom" -> value.toLongOrNull()?.let(::Custom) ?: All; "playlist" -> value.toLongOrNull()?.let(::Playlist) ?: All
                 else -> All
             }
@@ -53,19 +47,14 @@ sealed class ChannelFilter(val key: String) {
 data class NowNext(val now: ProgrammeRow?, val next: ProgrammeRow?)
 data class SearchResults(val channels: List<ChannelRow>, val onNow: List<ProgrammeHit>, val later: List<ProgrammeHit>) { val isEmpty get() = channels.isEmpty() && onNow.isEmpty() && later.isEmpty() }
 
-/** @param limit the countries lists are limited to. An empty set means no limit. */
-@OptIn(ExperimentalCoroutinesApi::class)
-class ChannelRepository(private val db: KliqDatabase, private val limit: Flow<Set<String>> = flowOf(emptySet()), private val clock: () -> Long = System::currentTimeMillis) {
+class ChannelRepository(private val db: KliqDatabase, private val clock: () -> Long = System::currentTimeMillis) {
     private val dao = db.channels()
 
-    /** A new number after every write to the tables behind the lists, and when the countries change. */
-    val changes: Flow<Int> = combine(dao.observeChanges(), limit) { _, _ -> }.runningFold(0) { n, _ -> n + 1 }.drop(1)
+    /** A new number after every write to the tables behind the lists. */
+    val changes: Flow<Int> = dao.observeChanges().runningFold(0) { n, _ -> n + 1 }.drop(1)
     val count: Flow<Int> = dao.observeCount()
-    val groups = limit.flatMapLatest { dao.observeGroups(it.isEmpty(), it) }
-    val countries = limit.flatMapLatest { dao.observeCountries(it.isEmpty(), it) }
-    val categories = limit.flatMapLatest { dao.observeCategories(it.isEmpty(), it) }
-    /** How many channels are left out because of their country. */
-    val leftOut = limit.flatMapLatest { dao.observeLeftOut(it.isEmpty(), it) }
+    val groups = dao.observeGroups()
+    val categories = dao.observeCategories()
     val favoriteCount = dao.observeFavoriteCount()
     val historyCount = dao.observeHistoryCount()
     val customGroups = db.groups().observeAll()
@@ -87,14 +76,10 @@ class ChannelRepository(private val db: KliqDatabase, private val limit: Flow<Se
             ChannelFilter.Added -> { joins.append(" JOIN (SELECT playlistId, MIN(addedAt) AS at FROM channels GROUP BY playlistId) first ON first.playlistId = c.playlistId"); where += " AND c.addedAt > first.at + 60000 AND c.addedAt > ?"; args += clock() - 14 * 86_400_000L; order = "c.addedAt DESC, c.position" }
             ChannelFilter.Hidden -> where = "c.present = 1 AND l.enabled = 1 AND p.hidden = 1"
             is ChannelFilter.Standard -> { where += " AND c.category = ?"; args += filter.category.name }
-            is ChannelFilter.InCountry -> { where += " AND COALESCE(p.countryOverride, c.country) = ?"; args += filter.code }
             is ChannelFilter.Group -> { where += " AND c.groupTitle = ?"; args += filter.name }
             is ChannelFilter.Custom -> { joins.append(" JOIN custom_group_members g ON g.channelId = c.id"); where += " AND g.groupId = ?"; args += filter.id; order = "g.position" }
             is ChannelFilter.Playlist -> { where += " AND c.playlistId = ?"; args += filter.id }
         }
-        // What someone put together or asked for by name shows in full.
-        val countries = if (filter is ChannelFilter.InCountry || filter is ChannelFilter.Custom || filter == ChannelFilter.Favorites || filter == ChannelFilter.Hidden) emptySet() else limit.first()
-        if (countries.isNotEmpty()) { where += " AND (COALESCE(p.countryOverride, c.country) IS NULL OR COALESCE(p.countryOverride, c.country) IN (${countries.joinToString { "?" }}) OR p.favorite = 1)"; args.addAll(countries) }
         args += most
         return dao.ids(SimpleSQLiteQuery("SELECT c.id FROM channels c$joins WHERE $where ORDER BY $order LIMIT ?", args.toTypedArray())).toLongArray()
     }
@@ -121,7 +106,7 @@ class ChannelRepository(private val db: KliqDatabase, private val limit: Flow<Se
     suspend fun upcoming(epgChannel: Long, limit: Int = 8): List<ProgrammeEntity> = db.epg().upcoming(epgChannel, clock(), limit)
 
     suspend fun channel(id: Long): ChannelEntity? = dao.get(id)
-    suspend fun byNumber(number: Int): Long? = limit.first().let { dao.byNumber(number, it.isEmpty(), it) }
+    suspend fun byNumber(number: Int): Long? = dao.byNumber(number)
     suspend fun row(id: Long): ChannelRow? = dao.rows(listOf(id)).firstOrNull()
     suspend fun prefs(id: Long): ChannelPrefsEntity = dao.prefs(id) ?: ChannelPrefsEntity(id)
     suspend fun savePrefs(prefs: ChannelPrefsEntity) = dao.savePrefs(prefs)
@@ -150,9 +135,9 @@ class ChannelRepository(private val db: KliqDatabase, private val limit: Flow<Se
 
     suspend fun search(text: String): SearchResults = withContext(Dispatchers.IO) {
         val fts = SearchQuery.toFts(text) ?: return@withContext SearchResults(emptyList(), emptyList(), emptyList())
-        val now = clock(); val countries = limit.first()
-        val ids = (dao.searchCustomNames(text.trim()) + dao.search(fts, countries.isEmpty(), countries, 60)).distinct().take(60)
-        val hits = db.epg().search(fts, now, countries.isEmpty(), countries, 60).distinctBy { it.channelId to it.start }
+        val now = clock()
+        val ids = (dao.searchCustomNames(text.trim()) + dao.search(fts, 60)).distinct().take(60)
+        val hits = db.epg().search(fts, now, 60).distinctBy { it.channelId to it.start }
         SearchResults(rows(ids), hits.filter { it.start <= now }, hits.filter { it.start > now })
     }
 

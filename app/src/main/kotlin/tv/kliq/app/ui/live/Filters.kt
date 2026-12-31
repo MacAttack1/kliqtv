@@ -44,29 +44,26 @@ import tv.kliq.app.ui.components.KSheet
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.Space
 import tv.kliq.core.category.Category
-import tv.kliq.core.country.Countries
 
 fun categoryName(c: Category) = when (c) { Category.ENTERTAINMENT -> tr("Entertainment"); Category.MOVIES -> tr("Movies"); Category.SPORTS -> tr("Sports"); Category.NEWS -> tr("News"); Category.DOCUMENTARY -> tr("Documentary"); Category.KIDS -> tr("Kids"); Category.MUSIC -> tr("Music") }
 
 fun filterName(f: ChannelFilter, choices: FilterChoices): String = when (f) {
     ChannelFilter.All -> tr("All channels"); ChannelFilter.Favorites -> tr("Favorites"); ChannelFilter.Recent -> tr("Recently watched"); ChannelFilter.Added -> tr("Recently added"); ChannelFilter.Hidden -> tr("Hidden channels")
-    is ChannelFilter.Standard -> categoryName(f.category); is ChannelFilter.InCountry -> Countries[f.code]?.shown() ?: f.code; is ChannelFilter.Group -> f.name
+    is ChannelFilter.Standard -> categoryName(f.category); is ChannelFilter.Group -> f.name
     is ChannelFilter.Custom -> choices.custom.find { it.id == f.id }?.name ?: tr("Group"); is ChannelFilter.Playlist -> tr("Playlist")
 }
 
-class FilterItem(val filter: ChannelFilter, val name: String, val count: Int?, val flag: String? = null)
+class FilterItem(val filter: ChannelFilter, val name: String, val count: Int?)
 private class FilterSection(val title: String?, val items: List<FilterItem>)
 
 private fun sections(c: FilterChoices, s: Settings, showHidden: Boolean): List<FilterSection> {
-    fun item(f: ChannelFilter, n: Int? = null, flag: String? = null) = FilterItem(f, filterName(f, c), n, flag)
+    fun item(f: ChannelFilter, n: Int? = null) = FilterItem(f, filterName(f, c), n)
     val main = listOfNotNull(item(ChannelFilter.All), item(ChannelFilter.Favorites).takeIf { c.hasFavorites }, item(ChannelFilter.Recent).takeIf { c.hasRecent }) + c.custom.map { item(ChannelFilter.Custom(it.id)) }
     val categories = c.categories.sortedBy { it.category.ordinal }.map { item(ChannelFilter.Standard(it.category), it.count) }
-    // One country is not a choice.
-    val countries = if (c.countries.size > 1) c.countries.map { item(ChannelFilter.InCountry(it.country), it.count, Countries[it.country]?.flag) } else emptyList()
     val groups = c.groups.map { item(ChannelFilter.Group(it.name), it.count) }
-    val pinned = (main + categories + countries + groups).filter { it.filter.key in s.favoriteFilters }
+    val pinned = (main + categories + groups).filter { it.filter.key in s.favoriteFilters }
     fun List<FilterItem>.shown() = filter { it.filter.key !in s.favoriteFilters && (showHidden || it.filter.key !in s.hiddenFilters) }
-    return listOf(FilterSection(null, main.filter { it.filter == ChannelFilter.All } + pinned + main.filter { it.filter != ChannelFilter.All }.shown()), FilterSection(tr("Categories"), categories.shown()), FilterSection(tr("Countries"), countries.shown()), FilterSection(tr("From your playlists"), groups.shown())).filter { it.items.isNotEmpty() }
+    return listOf(FilterSection(null, main.filter { it.filter == ChannelFilter.All } + pinned + main.filter { it.filter != ChannelFilter.All }.shown()), FilterSection(tr("Categories"), categories.shown()), FilterSection(tr("From your playlists"), groups.shown())).filter { it.items.isNotEmpty() }
 }
 
 /** Filters most people reach for, one tap away on touch screens. */
@@ -90,7 +87,7 @@ fun FilterList(model: LiveModel, settings: Settings, onSettings: ((Settings) -> 
             if (section.title != null) item(key = "s:${section.title}") { Text(section.title, Modifier.padding(Space.l, Space.l, Space.l, Space.s), style = Kliq.type.label, color = Kliq.colors.muted) }
             items(section.items, key = { it.filter.key }) { f ->
                 val selected = f.filter == model.filter
-                KRow(f.name, { model.choose(f.filter); onDone() }, if (selected && selectedFocus != null) Modifier.focusRequester(selectedFocus) else Modifier, value = listOfNotNull(f.flag, f.count?.let { "%,d".format(it) }).joinToString("  ").ifEmpty { null }, selected = selected,
+                KRow(f.name, { model.choose(f.filter); onDone() }, if (selected && selectedFocus != null) Modifier.focusRequester(selectedFocus) else Modifier, value = listOfNotNull(f.count?.let { "%,d".format(it) }).joinToString("  ").ifEmpty { null }, selected = selected,
                     detail = if (f.filter.key in settings.hiddenFilters) tr("Hidden") else null, onLongClick = if (f.filter == ChannelFilter.All) null else ({ managing = f }))
             }
         }
