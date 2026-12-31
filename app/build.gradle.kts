@@ -14,7 +14,7 @@ val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }
 
 val versionMajor = 0
 val versionMinor = 3
-val versionPatch = 0
+val versionPatch = 1
 
 android {
     namespace = "tv.kliq.app"

@@ -35,7 +35,7 @@ Updated December 30, 2026. Version 0.3.0. 0.2.0 is on GitHub. Not yet on Google 
 ## Known limits
 
 - A playlist needs at least one live channel. One with only movies is refused.
-- A channel, movie or category counts as foreign only when the playlist says so, for example "FR: TF1". Unmarked ones stay in the lists.
+- A channel, movie or category counts as foreign only when its name, group or guide id says so, for example "FR: TF1", "TF1 France" or the group "ARABIC". Unmarked ones stay in the lists. `tools/cleaner` can drop those too.
 - No recording, reminders, downloads or catch-up TV. The app does not suggest otherwise.
 - A guide for 10,000 channels takes about 140 MB of storage.
 

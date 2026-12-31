@@ -53,6 +53,8 @@ data class Settings(
     val pictureInPicture: Boolean = true,
     /** Interface language, or null to follow the device. */
     val language: String? = null,
+    /** Which version of the country rules last sorted the playlists. */
+    val countryRules: Int = 0,
 ) {
     /** The countries lists are limited to, or an empty set for no limit. */
     val countryLimit: Set<String> get() = if (showOtherCountries) emptySet() else ChannelCountry.wanted(countries)
@@ -77,7 +79,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             p.setOrRemove(AUDIO, s.audioLanguage); p.setOrRemove(SUBTITLE, s.subtitleLanguage); p[SUBTITLES_ON] = s.subtitlesOn
             p[LOGO] = s.logoSize.name; p[GUIDE_HOURS] = s.guideHours; p[WIFI] = s.refreshOnWifiOnly; p.setOrRemove(LAST_CHANNEL, s.lastChannel)
             p[LAST_FILTER] = s.lastFilter; p[HIDDEN_FILTERS] = s.hiddenFilters; p[FAVORITE_FILTERS] = s.favoriteFilters
-            p[HOME] = s.homeSections.joinToString(",") { it.name }; p[HOME_KNOWN] = HomeSection.entries.joinToString(",") { it.name }; p[PIP] = s.pictureInPicture; p.setOrRemove(LANGUAGE, s.language)
+            p[HOME] = s.homeSections.joinToString(",") { it.name }; p[HOME_KNOWN] = HomeSection.entries.joinToString(",") { it.name }; p[PIP] = s.pictureInPicture; p.setOrRemove(LANGUAGE, s.language); p[COUNTRY_RULES] = s.countryRules
         }
     }
 
@@ -90,7 +92,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             guideHours = p[GUIDE_HOURS] ?: d.guideHours, refreshOnWifiOnly = p[WIFI] ?: d.refreshOnWifiOnly, lastChannel = p[LAST_CHANNEL], lastFilter = p[LAST_FILTER] ?: d.lastFilter,
             hiddenFilters = p[HIDDEN_FILTERS] ?: d.hiddenFilters, favoriteFilters = p[FAVORITE_FILTERS] ?: d.favoriteFilters,
             homeSections = homeSections(p[HOME], p[HOME_KNOWN]),
-            pictureInPicture = p[PIP] ?: d.pictureInPicture, language = p[LANGUAGE],
+            pictureInPicture = p[PIP] ?: d.pictureInPicture, language = p[LANGUAGE], countryRules = p[COUNTRY_RULES] ?: 0,
         )
     }
 
@@ -107,6 +109,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     private companion object {
         val FIRST_SECTIONS = listOf("CONTINUE", "FAVORITES", "RECENT", "ON_NOW", "CATEGORIES", "ADDED", "PLAYLISTS")
+        val COUNTRY_RULES = androidx.datastore.preferences.core.intPreferencesKey("country_rules")
         val ONBOARDED = booleanPreferencesKey("onboarded"); val THEME = stringPreferencesKey("theme"); val ACCENT = stringPreferencesKey("accent")
         val COUNTRIES = stringSetPreferencesKey("countries"); val OTHER_COUNTRIES = booleanPreferencesKey("other_countries"); val HOME_KNOWN = stringPreferencesKey("home_sections_known"); val LAYOUT = stringPreferencesKey("live_layout"); val START = stringPreferencesKey("start_screen")
         val ASPECT = stringPreferencesKey("aspect"); val BUFFER = stringPreferencesKey("buffer"); val AUDIO = stringPreferencesKey("audio_language")

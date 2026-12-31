@@ -24,6 +24,7 @@ interface PlaylistDao {
     @Query("UPDATE playlists SET enabled = :enabled WHERE id = :id") suspend fun setEnabled(id: Long, enabled: Boolean)
     @Query("UPDATE playlists SET name = :name WHERE id = :id") suspend fun rename(id: Long, name: String)
     @Query("UPDATE playlists SET refreshHours = :hours WHERE id = :id") suspend fun setRefreshHours(id: Long, hours: Int)
+    @Query("UPDATE playlists SET lastAttempt = NULL") suspend fun askAgain()
     @Query("UPDATE playlists SET lastAttempt = :at, lastError = :error WHERE id = :id") suspend fun markFailed(id: Long, at: Long, error: String)
     @Query("UPDATE playlists SET lastAttempt = :at, lastSuccess = :at, lastError = NULL, channelCount = :channels, onDemandSkipped = :onDemand, expiresAt = :expiresAt WHERE id = :id")
     suspend fun markSuccess(id: Long, at: Long, channels: Int, onDemand: Int, expiresAt: Long?)

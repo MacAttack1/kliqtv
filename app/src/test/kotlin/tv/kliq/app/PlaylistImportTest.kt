@@ -120,6 +120,13 @@ class PlaylistImportTest {
         rig.playlists.delete(b.id); assertEquals(emptyList<String>(), names())
     }
 
+    @Test fun `an update with better country rules asks for one more import`() = runBlocking<Unit> {
+        val settings = tv.kliq.app.data.SettingsStore(androidx.datastore.preferences.core.PreferenceDataStoreFactory.create { java.io.File.createTempFile("rules", ".preferences_pb").apply { delete() } })
+        rig.serve("/a", m3u("ESPN")); rig.playlists.add(PlaylistInput.Url("A", rig.url("/a"))); assertTrue(rig.playlists.due().isEmpty())
+        rig.playlists.applyNewRules(settings); assertEquals(1, rig.playlists.due().size); rig.playlists.refresh(rig.playlists.due().single().id)
+        rig.playlists.applyNewRules(settings); assertTrue("only once", rig.playlists.due().isEmpty())
+    }
+
     @Test fun `ten thousand channels import, list and search quickly`() = runBlocking<Unit> {
         rig.serve("/big", m3u(*Array(10_000) { "Channel $it" })); val t0 = System.nanoTime()
         val p = rig.playlists.add(PlaylistInput.Url("Big", rig.url("/big"))); val t1 = System.nanoTime()

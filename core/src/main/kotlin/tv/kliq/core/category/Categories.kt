@@ -38,7 +38,7 @@ object ChannelCountry {
         return marked
             ?: tvgCountry?.split(';', ',', ' ')?.firstNotNullOfOrNull { code(it) }
             ?: byId(tvgId)
-            ?: suffix(name)?.let { if (it in usStates && group?.let(::ofGroup) == "US") "US" else it }
+            ?: (suffix(name) ?: elsewhere(name))?.let { if (it in usStates && group?.let(::ofGroup) == "US") "US" else it }
             ?: group?.let(::ofGroup)
     }
 
@@ -46,7 +46,48 @@ object ChannelCountry {
     fun ofGroup(group: String): String? = byGroup.get(group) { fromGroup(group) }
 
     /** The chosen countries as they appear in playlists, where `AR` nearly always means Arabic, not Argentina. */
-    fun wanted(chosen: Set<String>): Set<String> = if (chosen.any(arab::contains)) chosen + "AR" else chosen
+    fun wanted(chosen: Set<String>): Set<String> = buildSet {
+        addAll(chosen)
+        if (chosen.any(arab::contains)) add("AR")
+        if (chosen.any(balkan::contains)) add("RS")
+        if (chosen.any(nordic::contains)) add("SE")
+    }
+
+    /**
+     * Reads a country in the middle or at the end: `VIP | FR | TF1`, `TF1 (FR) HD`, `TF1 - FR`, `TF1 HD FR`, `TF1 France`, `France: TF1`.
+     * Stricter than [marker], because words in these places are more often part of the name.
+     */
+    private fun elsewhere(name: String): String? {
+        var start = 0; var before: Char? = null; var last: String? = null; var lastAlone = false
+        while (start < name.length) {
+            if (!name[start].isLetterOrDigit()) { if (name[start] != ' ') before = name[start]; start++; continue }
+            var end = start; while (end < name.length && name[end].isLetterOrDigit()) end++
+            val word = name.substring(start, end)
+            var next = end; while (next < name.length && name[next] == ' ') next++
+            val after = name.getOrNull(next)
+            if (word.length in 2..3 && word.all { it in 'A'..'Z' }) {
+                val closed = before != null && before in SIDES && (after == null || after in SIDES) && (before != '-' || start > 1 && name[start - 1] == ' ')
+                if (closed) code(word)?.let { return it }
+            }
+            if (word.lowercase() !in quality) { last = word; lastAlone = start > 0 && name[start - 1] == ' ' }
+            before = null; start = end
+        }
+        if (lastAlone && last in atEnd) return code(last!!)
+        val lower = name.lowercase().trimEnd()
+        // "France: TF1" and "Germany | ARD".
+        val mark = lower.indexOfFirst { it in "|:┃│║" }
+        if (mark > 3) exact(lower.substring(0, mark))?.let { return it }
+        return trailingName(lower)
+    }
+
+    private fun exact(text: String) = names.firstOrNull { it.first == text.trim { c -> !c.isLetter() } }?.second?.ifEmpty { null }
+    private fun trailingName(lower: String): String? {
+        var text = lower.trimEnd { !it.isLetter() }
+        while (true) { val word = text.takeLastWhile { it.isLetterOrDigit() }; if (word.isEmpty() || word !in quality || word.length == text.length) break; text = text.dropLast(word.length).trimEnd { !it.isLetterOrDigit() } }
+        val end = text.lastOrNull() ?: return null
+        for ((n, code) in names) if (n.last() == end && text.length > n.length && text.endsWith(n) && !text[text.length - n.length - 1].isLetter()) return if (n in alsoNames) null else code.ifEmpty { null }
+        return null
+    }
 
     /**
      * Reads a country put in front of a name: `FR: `, `|FR|`, `[FR]`, `FR - `, `FR ✦ `, `🇫🇷 ` or plain `FR `.
@@ -90,10 +131,13 @@ object ChannelCountry {
 
     private fun fromGroup(group: String): String? {
         marker(group)?.let { return it }
+        // A group called just "FR" or "UK HD".
+        group.trim().split(' ').filter { it.lowercase() !in quality }.singleOrNull()?.takeIf { w -> w.all { it in 'A'..'Z' } }?.let(::code)?.let { return it }
         val lower = group.lowercase()
         // Longest first, so "South Sudan" is not read as "Sudan".
         return names.firstOrNull { (name, _) -> lower.hasWord(name) }?.second?.ifEmpty { null }
-            ?: suffix(group)
+            ?: suffix(group) ?: elsewhere(group)
+            ?: languages.firstOrNull { (word, _) -> lower.hasWord(word) }?.second
     }
 
     private fun String.hasWord(word: String): Boolean {
@@ -117,6 +161,19 @@ object ChannelCountry {
     private val domains = setOf("TV", "SD", "IO", "FM", "CC", "WS", "TO", "TK", "AI")
     /** Codes that are safe to read without any separator after them. Leaves out words such as IN, NO, BE, IT and AL. */
     private val plain = setOf("FR", "DE", "ES", "UK", "GB", "US", "USA", "CA", "PT", "NL", "PL", "TR", "RO", "GR", "RU", "SE", "DK", "FI", "CZ", "HU", "BG", "HR", "RS", "BR", "MX", "IE", "CH", "AR", "UA", "PK", "FRA", "GER", "ESP", "ITA", "TUR", "POL", "SWE", "BRA", "MEX")
+    /** Codes read at the end of a name with only a space before them. PT is also Pacific time, and US and CA end American names. */
+    private val atEnd = plain - setOf("US", "USA", "CA", "PT", "SE", "CH", "AR")
+    private const val SIDES = "|[](){}:┃│║▎•✦★-"
+    private val quality = setOf("hd", "fhd", "uhd", "sd", "4k", "8k", "hq", "lq", "hevc", "h265", "h264", "raw", "vip", "backup", "50fps", "60fps", "1080p", "720p", "tv")
+    /** Countries that end a title for other reasons: people, birds and places in America. */
+    private val alsoNames = setOf("jordan", "chad", "turkey", "guinea", "lebanon", "peru", "cuba", "panama", "mexico", "jersey", "america", "georgia")
+    /** Languages and regions providers use as groups. French, Spanish and English are left out, since Canada and the United States have their own. */
+    private val languages = listOf("arabic" to "AR", "arab" to "AR", "arabe" to "AR", "turkish" to "TR", "german" to "DE", "italian" to "IT", "portuguese" to "PT", "polish" to "PL", "greek" to "GR", "russian" to "RU", "dutch" to "NL", "romanian" to "RO", "albanian" to "AL",
+        "bulgarian" to "BG", "hungarian" to "HU", "ukrainian" to "UA", "persian" to "IR", "farsi" to "IR", "afghan" to "AF", "kurdish" to "IQ", "urdu" to "PK", "pakistani" to "PK", "indian" to "IN", "hindi" to "IN", "punjabi" to "IN", "tamil" to "IN", "telugu" to "IN", "malayalam" to "IN",
+        "bangla" to "BD", "bengali" to "BD", "filipino" to "PH", "pinoy" to "PH", "vietnamese" to "VN", "chinese" to "CN", "korean" to "KR", "japanese" to "JP", "israeli" to "IL", "hebrew" to "IL", "somali" to "SO", "british" to "GB",
+        "ex-yu" to "RS", "exyu" to "RS", "ex yu" to "RS", "balkan" to "RS", "nordic" to "SE", "scandinavia" to "SE", "scandinavian" to "SE")
+    private val balkan = setOf("RS", "HR", "BA", "ME", "MK", "SI", "XK")
+    private val nordic = setOf("SE", "NO", "DK", "FI", "IS")
     private val spanish = listOf("pel", "la ", "todo")
     private val arab = setOf("AE", "SA", "EG", "IQ", "JO", "KW", "LB", "LY", "MA", "OM", "PS", "QA", "SD", "SY", "TN", "YE", "BH", "DZ")
     private val usStates = setOf("CA", "DE", "IN", "GA", "AL", "AR", "CO", "MA", "MD", "ME", "MN", "MO", "MS", "MT", "NC", "NE", "PA", "SC", "TN", "VA", "ID", "IL", "KY", "AZ")
