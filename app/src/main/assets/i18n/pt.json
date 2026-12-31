@@ -249,7 +249,6 @@
 "Preferred audio": "Áudio preferido",
 "Used when a channel offers it": "Usado quando um canal oferece",
 "Show subtitles": "Mostrar legendas",
-"When a channel has them": "Quando um canal tiver",
 "Preferred subtitles": "Legendas preferidas",
 "Buffering": "Buffer",
 "Keeps playing in a small window when you leave the app": "Continua em uma janela pequena quando você sai do app",
@@ -447,5 +446,8 @@
 "Free guides that fit your channels": "Guias gratuitos para os seus canais",
 "No free guide is known for your channels yet. You can enter an address yourself.": "Ainda não há guia gratuito conhecido para os seus canais. Você pode digitar um endereço.",
 "Show all free guides": "Mostrar todos os guias gratuitos",
-"Name, logo and groups": "Nome, logotipo e grupos"
+"Name, logo and groups": "Nome, logotipo e grupos",
+"Closed captions": "Legendas ocultas (CC)",
+"Appear only while the channel sends them": "Aparecem apenas quando o canal as envia",
+"Also closed captions. For every channel, movie and series that has them.": "Também as legendas ocultas (CC). Em todos os canais, filmes e séries que as tenham."
 }

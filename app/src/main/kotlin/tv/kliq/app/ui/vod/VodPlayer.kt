@@ -73,6 +73,7 @@ import tv.kliq.app.ui.components.KIconButton
 import tv.kliq.app.ui.components.KIcons
 import tv.kliq.app.ui.live.PlayerPanel
 import tv.kliq.app.ui.live.PlayerPanelSheet
+import tv.kliq.app.ui.live.coversPicture
 import tv.kliq.app.ui.live.StreamStatus
 import tv.kliq.app.ui.theme.Kliq
 import tv.kliq.app.ui.theme.KliqTheme
@@ -155,7 +156,7 @@ fun VodPlayer(model: VodModel, engine: PlaybackEngine, settings: Settings, onSet
         val shown = target ?: position
         if (!failed) AnimatedVisibility(controls && !ended, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
             CompositionLocalProvider(LocalContentColor provides Kliq.colors.text) {
-                Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6101216)))).safeDrawingPadding().padding(horizontal = if (tv) 48.dp else Space.l).padding(top = 72.dp, bottom = if (tv) 28.dp else Space.s), Arrangement.spacedBy(if (tv) Space.m else Space.xs)) {
+                Column(Modifier.fillMaxWidth().coversPicture(72.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6101216)))).safeDrawingPadding().padding(horizontal = if (tv) 48.dp else Space.l).padding(top = 72.dp, bottom = if (tv) 28.dp else Space.s), Arrangement.spacedBy(if (tv) Space.m else Space.xs)) {
                     if (playing.episode != null) Text(playing.item.title, style = Kliq.type.label, color = Kliq.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (playing.episode == null) playing.item.title else listOfNotNull(shortEpisode(playing.episode.key), episodeTitle(playing.episode)).joinToString("  "), style = Kliq.type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {

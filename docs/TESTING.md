@@ -14,6 +14,7 @@ Results are from December 30, 2026, version 0.2.0.
 | `PlaylistImportTest` | Import, refresh, failed refresh, files, several playlists, Xtream, logins kept out of the channel table, 10,000 channels |
 | `VodImportTest` | Movies and series from Xtream and M3U, everything listed whatever its country, no stored logins, favorites and places through a refresh, one kind failing, 50,000 titles, the upgrade from the 0.2.0 database |
 | `VodTvTest`, `VodPhoneTest`, `VodTabletTest` | Movies, Series, details, player and empty states on each kind of screen |
+| `CaptionsTest`, `CaptionsTvTest` | Real streams through the real player: closed captions in MPEG-TS and HLS that nothing declares, WebVTT beside HLS, subtitles in MKV and MP4, languages, the switch in Settings, the remote. The streams come from `tools/build_caption_samples.py` |
 | `GuideImportTest` | Suggested guides, several sources, duplicates, outages with saved listings kept, conditional downloads, manual matches |
 | `PhoneUiTest`, `TabletUiTest`, `TvUiTest`, `TvPagesTest` | The whole app from key press or tap to database: setup, browsing, guide, search, favorites, editing, groups, legal pages |
 | `TranslationsTest` | Every text exists in every language, with the same slots |

@@ -1,6 +1,7 @@
 package tv.kliq.app.ui.live
 
 import android.view.ViewGroup
+import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,14 +26,31 @@ import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
 import tv.kliq.app.data.AspectMode
 import tv.kliq.app.playback.PlayPhase
 import tv.kliq.app.playback.PlaybackEngine
 
 /** Where the picture belongs right now. Screens place a [VideoSlot], and the one player view moves there. */
 @Stable
-class VideoPlacement { var slot by mutableStateOf<IntRect?>(null); internal var owner: Any? = null }
+class VideoPlacement {
+    var slot by mutableStateOf<IntRect?>(null); internal var owner: Any? = null
+    /** How much of the full-screen picture the controls cover at the bottom, in pixels. Subtitles stay above it. */
+    var covered by mutableIntStateOf(0)
+}
+
+/** For controls along the bottom of the full-screen picture. @param fade the see-through part at their top. */
+@Composable
+fun Modifier.coversPicture(fade: Dp): Modifier {
+    val placement = LocalVideoPlacement.current; val top = with(LocalDensity.current) { fade.roundToPx() }
+    DisposableEffect(placement) { onDispose { placement.covered = 0 } }
+    return onSizeChanged { placement.covered = (it.height - top).coerceAtLeast(0) }
+}
 
 val LocalVideoPlacement = compositionLocalOf<VideoPlacement> { error("No video placement") }
 
@@ -65,9 +83,25 @@ fun VideoHost(engine: PlaybackEngine, placement: VideoPlacement, fullscreen: Boo
                 if (view.player !== player) view.player = player
                 view.keepScreenOn = state.phase == PlayPhase.PLAYING || state.phase == PlayPhase.LOADING || state.phase == PlayPhase.RECOVERING
                 view.resizeMode = when (aspect) { AspectMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT; AspectMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL; AspectMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM }
+                view.keepSubtitlesOnScreen(aspect == AspectMode.ZOOM, if (fullscreen) placement.covered else 0)
             },
             onRelease = { it.player = null }, modifier = Modifier.fillMaxSize(),
         )
         if (!fullscreen) overlay()
     }
+}
+
+/**
+ * A zoomed picture is larger than the screen, and subtitles that move with it would be cut off at the
+ * bottom. Controls would cover them too, so they make room and keep their size.
+ */
+@OptIn(UnstableApi::class)
+internal fun PlayerView.keepSubtitlesOnScreen(zoomed: Boolean, covered: Int) {
+    val text = subtitleView ?: return; val picture = findViewById<ViewGroup>(androidx.media3.ui.R.id.exo_content_frame); val target = (if (zoomed) overlayFrameLayout else picture) ?: return
+    if (text.parent !== target) { (text.parent as ViewGroup).removeView(text); target.addView(text) }
+    val below = if (zoomed) 0 else (height - picture.bottom).coerceAtLeast(0); val room = if (covered > 0) (covered - below).coerceAtLeast(0) else 0
+    if (text.paddingBottom == room) return
+    val system = context.getSystemService(CaptioningManager::class.java)
+    text.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * (if (system?.isEnabled == true) system.fontScale else 1f) * if (text.height > room) text.height / (text.height - room).toFloat() else 1f)
+    text.setPadding(0, 0, 0, room)
 }

@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlparse
 from xml.sax.saxutils import escape
 
 p = argparse.ArgumentParser(); p.add_argument("--channels", type=int, default=200); p.add_argument("--movies", type=int, default=400, help="how many movies the login offers, with a tenth as many series"); p.add_argument("--foreign", type=int, default=0, help="this many channels at the end are French or Arabic and say so in their name"); p.add_argument("--port", type=int, default=8899); p.add_argument("--media", default=os.path.join(tempfile.gettempdir(), "kliq-media")); p.add_argument("--size", default="640x360"); p.add_argument("--rate", type=int, default=25); p.add_argument("--kbps", type=int, default=0, help="limit playlist and guide downloads to this speed")
+p.add_argument("--captions", help="a folder from build_caption_samples.py: every channel then has closed captions and every film subtitles")
 A = p.parse_args(); os.makedirs(A.media, exist_ok=True)
 
 GROUPS = ["Entertainment", "News", "Sports", "Movies", "Kids", "Documentary", "Music", "Regional"]
@@ -41,6 +42,7 @@ SHELVES = ["Drama", "Adventure", "Family", "Comedy", "Documentary", "FR | Cinema
 PLOT = "A mapmaker follows an unfinished chart across the mountains and finds who left it behind. The road is longer than anyone told her, and winter is early."
 def nth(names, i): return names[i % len(names)] + (f" {i // len(names) + 1}" if i >= len(names) else "")
 clip = os.path.join(A.media, f"clip-{A.size}-{A.rate}.ts"); hls = os.path.join(A.media, "hls"); os.makedirs(hls, exist_ok=True)
+if A.captions: clip = os.path.join(A.captions, "cc.ts")
 if not os.path.exists(clip):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=s={A.size}:r={A.rate}", "-f", "lavfi", "-i", "sine=440:r=48000", "-f", "lavfi", "-i", "sine=660:r=48000", "-map", "0", "-map", "1", "-map", "2", "-t", "60", "-c:v", "libx264", "-profile:v", "baseline", "-preset", "veryfast", "-g", str(A.rate), "-b:v", "600k", "-c:a", "aac", "-b:a", "64k", "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=spa", clip], check=True)
 subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-re", "-stream_loop", "-1", "-i", clip, "-map", "0:v", "-map", "0:a:0", "-c", "copy", "-f", "hls", "-hls_time", "2", "-hls_list_size", "6", "-hls_flags", "delete_segments", os.path.join(hls, "live.m3u8")])
@@ -48,6 +50,8 @@ subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-re", "-stream_loop", "-1", "-
 # A film with its index at the front, so a player can jump about in it.
 film = os.path.join(A.media, f"film-{A.size}-{A.rate}.mp4")
 if not os.path.exists(film): subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "9", "-i", clip, "-map", "0", "-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "+faststart", film], check=True)
+
+if A.captions: film = os.path.join(A.captions, "movie.mkv")
 
 def guide():
     t = lambda s: time.strftime("%Y%m%d%H%M%S +0000", time.gmtime(s)); start = int(time.time()) // 3600 * 3600 - 6 * 3600

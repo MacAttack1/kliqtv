@@ -34,6 +34,8 @@ Updated December 30, 2026. Version 0.3.0. 0.2.0 is on GitHub. Not yet on Google 
 
 ## Known limits
 
+- The player offers closed captions on every live channel with a picture, because most channels do not say whether they carry any. Only the first caption service (CC1) is offered when nothing is declared. Teletext subtitles, used in Europe, are not supported. Captions hidden inside the picture of an MP4 or MKV file are not read, ordinary subtitle tracks are.
+- DVB and PGS picture subtitles are read by Media3 and have not been tested.
 - A playlist needs at least one live channel. One with only movies is refused.
 - No recording, reminders, downloads or catch-up TV. The app does not suggest otherwise.
 - A guide for 10,000 channels takes about 140 MB of storage.

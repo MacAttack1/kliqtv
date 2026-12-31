@@ -249,7 +249,6 @@
 "Preferred audio": "Audio préféré",
 "Used when a channel offers it": "Utilisé quand une chaîne le propose",
 "Show subtitles": "Afficher les sous-titres",
-"When a channel has them": "Quand une chaîne en propose",
 "Preferred subtitles": "Sous-titres préférés",
 "Buffering": "Mise en mémoire tampon",
 "Keeps playing in a small window when you leave the app": "Continue la lecture dans une petite fenêtre quand vous quittez l'appli",
@@ -447,5 +446,8 @@
 "Free guides that fit your channels": "Guides gratuits adaptés à vos chaînes",
 "No free guide is known for your channels yet. You can enter an address yourself.": "Aucun guide gratuit n'est encore connu pour vos chaînes. Vous pouvez saisir une adresse.",
 "Show all free guides": "Afficher tous les guides gratuits",
-"Name, logo and groups": "Nom, logo et groupes"
+"Name, logo and groups": "Nom, logo et groupes",
+"Closed captions": "Sous-titres codés (CC)",
+"Appear only while the channel sends them": "S'affichent seulement quand la chaîne les envoie",
+"Also closed captions. For every channel, movie and series that has them.": "Y compris les sous-titres codés (CC). Pour les chaînes, films et séries qui en ont."
 }

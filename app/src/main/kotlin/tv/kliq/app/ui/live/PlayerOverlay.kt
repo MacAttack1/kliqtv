@@ -160,7 +160,7 @@ fun FullscreenPlayer(model: LiveModel, engine: PlaybackEngine, settings: Setting
             PlaybackStatus(model, engine, compact = false)
 
             AnimatedVisibility(controls || banner && !list, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
-                Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6101216)))).safeDrawingPadding().padding(horizontal = if (tv) 48.dp else Space.l).padding(top = 64.dp, bottom = if (tv) 32.dp else Space.m), Arrangement.spacedBy(Space.m)) {
+                Column(Modifier.fillMaxWidth().coversPicture(64.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6101216)))).safeDrawingPadding().padding(horizontal = if (tv) 48.dp else Space.l).padding(top = 64.dp, bottom = if (tv) 32.dp else Space.m), Arrangement.spacedBy(Space.m)) {
                     if (channel != null) NowBanner(model, channel)
                     if (controls) Controls(model, engine, settings, first, onList = { controls = false; list = true }, onPanel = { panel = it }, onExit = onExit, onPip = onPip)
                 }
@@ -236,7 +236,7 @@ internal fun PlayerPanelSheet(panel: PlayerPanel, engine: PlaybackEngine, settin
     KSheet(onClose, when (panel) { PlayerPanel.AUDIO -> tr("Audio"); PlayerPanel.SUBTITLES -> tr("Subtitles"); PlayerPanel.ASPECT -> tr("Picture size"); PlayerPanel.INFO -> tr("Playback information") }) {
         when (panel) {
             PlayerPanel.AUDIO -> state.audio.forEach { t -> KRow(t.label, { engine.selectAudio(t.id); onClose() }, selected = t.selected) }
-            PlayerPanel.SUBTITLES -> { KRow(tr("Off"), { engine.selectSubtitle(null); onClose() }, selected = !state.subtitlesOn); state.subtitles.forEach { t -> KRow(t.label, { engine.selectSubtitle(t.id); onClose() }, selected = t.selected && state.subtitlesOn) } }
+            PlayerPanel.SUBTITLES -> { KRow(tr("Off"), { engine.selectSubtitle(null); onClose() }, selected = !state.subtitlesOn); state.subtitles.forEach { t -> KRow(t.label, { engine.selectSubtitle(t.id); onClose() }, detail = if (t.closedCaptions) tr("Appear only while the channel sends them") else null, selected = t.selected && state.subtitlesOn) } }
             PlayerPanel.ASPECT -> AspectMode.entries.forEach { m -> KRow(aspectName(m), { onSettings { it.copy(aspect = m) }; onClose() }, detail = aspectDetail(m), selected = settings.aspect == m) }
             PlayerPanel.INFO -> {
                 var info by remember { mutableStateOf(engine.info()) }

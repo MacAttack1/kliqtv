@@ -100,7 +100,7 @@ fun PlaybackPage(app: AppModel, settings: Settings) {
     PageScaffold(tr("Playback"), app::pop, detail = tr("Applies to every channel. A channel's own audio and subtitle choices are in its Edit screen.")) {
         item(key = "aspect") { KChoiceRow(tr("Picture size"), AspectMode.entries, settings.aspect, ::aspectName, { v -> app.change { it.copy(aspect = v) } }, ::aspectDetail) }
         item(key = "audio") { KChoiceRow(tr("Preferred audio"), languageOptions, settings.audioLanguage, ::languageName, { v -> app.change { it.copy(audioLanguage = v) } }, summary = tr("Used when a channel offers it")) }
-        item(key = "subs") { KSwitchRow(tr("Show subtitles"), settings.subtitlesOn, { v -> app.change { it.copy(subtitlesOn = v) } }, detail = tr("When a channel has them")) }
+        item(key = "subs") { KSwitchRow(tr("Show subtitles"), settings.subtitlesOn, { v -> app.change { it.copy(subtitlesOn = v) } }, detail = tr("Also closed captions. For every channel, movie and series that has them.")) }
         item(key = "subtitle") { KChoiceRow(tr("Preferred subtitles"), languageOptions, settings.subtitleLanguage, ::languageName, { v -> app.change { it.copy(subtitleLanguage = v) } }) }
         item(key = "buffer") { KChoiceRow(tr("Buffering"), BufferMode.entries, settings.buffer, ::bufferName, { v -> app.change { it.copy(buffer = v) } }, ::bufferDetail) }
         if (touch) item(key = "pip") { KSwitchRow(tr("Picture in picture"), settings.pictureInPicture, { v -> app.change { it.copy(pictureInPicture = v) } }, detail = tr("Keeps playing in a small window when you leave the app")) }

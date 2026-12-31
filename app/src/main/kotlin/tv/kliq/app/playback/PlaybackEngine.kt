@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -49,7 +50,7 @@ import tv.kliq.core.playback.RecoveryPolicy
 
 enum class PlayPhase { IDLE, LOADING, PLAYING, PAUSED, RECOVERING, FAILED, ENDED }
 
-data class TrackOption(val id: String, val label: String, val language: String?, val selected: Boolean)
+data class TrackOption(val id: String, val label: String, val language: String?, val selected: Boolean, val closedCaptions: Boolean = false)
 
 data class PlaybackInfo(val video: String?, val audio: String?, val decoder: String?, val droppedFrames: Int, val bufferedMs: Long, val format: String)
 
@@ -102,9 +103,19 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
     /** Where to open again after a dropped connection or time in the background. */
     private var place = 0L
 
+    /** Languages for what is playing: the channel's own, or picked while watching. They come before the ones in Settings. */
+    private var audioLanguage: String? = null
+    private var subtitleLanguage: String? = null
+    /** Turned on or off while watching. It holds for whatever plays next, until it or the switch in Settings changes. */
+    private var subtitlesChosen: Boolean? = null
+    private var subtitleLanguageChosen: String? = null
+
+    /** Called for every change in Settings, so it leaves the tracks alone unless they are what changed. */
     fun applySettings(new: Settings) {
-        settings = new
-        applyTrackPreferences(null, null)
+        val old = settings; settings = new
+        if (new.subtitlesOn != old.subtitlesOn) { subtitlesChosen = null; if (stream != null) mutable.update { it.copy(subtitlesOn = new.subtitlesOn) } }
+        if (new.subtitleLanguage != old.subtitleLanguage) subtitleLanguageChosen = null
+        if (new.subtitlesOn != old.subtitlesOn || new.subtitleLanguage != old.subtitleLanguage || new.audioLanguage != old.audioLanguage) applyTrackPreferences()
     }
 
     fun play(target: PlayableStream, audioLanguage: String? = null, subtitleLanguage: String? = null) {
@@ -115,13 +126,14 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
         policy = RecoveryPolicy()
         recovery?.cancel()
         if (builtFor != null && builtFor != settings.buffer || softwareDecoder) { softwareDecoder = false; tearDown() }
-        mutable.value = PlaybackState(channelId = target.channelId, phase = PlayPhase.LOADING, subtitlesOn = settings.subtitlesOn || subtitleLanguage != null, onDemand = target.onDemand)
+        mutable.value = PlaybackState(channelId = target.channelId, phase = PlayPhase.LOADING, subtitlesOn = subtitlesChosen ?: (settings.subtitlesOn || subtitleLanguage != null), onDemand = target.onDemand)
+        this.audioLanguage = audioLanguage; this.subtitleLanguage = subtitleLanguage
         ensurePlayer()
-        applyTrackPreferences(audioLanguage, subtitleLanguage)
+        applyTrackPreferences()
         open()
     }
 
-    fun retry() { val current = stream?.copy(startMs = place) ?: return; stream = null; mutable.update { it.copy(phase = PlayPhase.IDLE) }; play(current) }
+    fun retry() { val current = stream?.copy(startMs = place) ?: return; stream = null; mutable.update { it.copy(phase = PlayPhase.IDLE) }; play(current, audioLanguage, subtitleLanguage) }
     fun togglePlay() { playerState.value?.let { if (it.playWhenReady) it.pause() else { if (stream?.onDemand != true) it.seekToDefaultPosition(); it.play() } } }
 
     // Movies and episodes
@@ -149,11 +161,13 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
 
     /** Frees the decoder and network while the app is in the background. [resume] reopens the stream. */
     fun suspendPlayback() { noteWatched(); notePlace(); places?.cancel(); recovery?.cancel(); watchdog?.cancel(); stability?.cancel(); tearDown() }
-    fun resume() { if (stream != null && playerState.value == null && state.value.phase != PlayPhase.ENDED) { policy = RecoveryPolicy(); mutable.update { it.copy(phase = PlayPhase.LOADING, failure = null) }; ensurePlayer(); applyTrackPreferences(null, null); open() } }
+    fun resume() { if (stream != null && playerState.value == null && state.value.phase != PlayPhase.ENDED) { policy = RecoveryPolicy(); mutable.update { it.copy(phase = PlayPhase.LOADING, failure = null) }; ensurePlayer(); applyTrackPreferences(); open() } }
 
-    fun selectAudio(id: String) = select(C.TRACK_TYPE_AUDIO, id)
+    fun selectAudio(id: String) { state.value.audio.find { it.id == id }?.language?.let { audioLanguage = it }; select(C.TRACK_TYPE_AUDIO, id) }
     fun selectSubtitle(id: String?) {
         val p = playerState.value ?: return
+        subtitlesChosen = id != null
+        state.value.subtitles.find { it.id == id }?.language?.let { subtitleLanguage = it; subtitleLanguageChosen = it }
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, id == null).build()
         if (id != null) select(C.TRACK_TYPE_TEXT, id)
         mutable.update { it.copy(subtitlesOn = id != null) }
@@ -226,6 +240,8 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
         val okhttp = OkHttpDataSource.Factory(http)
         val source = androidx.media3.datasource.ResolvingDataSource.Factory(DefaultDataSource.Factory(context, okhttp)) { spec -> if (headers.isEmpty()) spec else spec.withAdditionalHeaders(headers) }
         val extractors = DefaultExtractorsFactory().setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
+            // US and Canadian channels carry captions inside the picture and often do not say so. HLS is treated this way already.
+            .setTsSubtitleFormats(listOf(Format.Builder().setSampleMimeType(MimeTypes.APPLICATION_CEA608).setAccessibilityChannel(1).build()))
         val tracks = DefaultTrackSelector(context).also { selector = it }
         val p = ExoPlayer.Builder(context, renderers, DefaultMediaSourceFactory(source, extractors).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2)))
             .setLoadControl(load).setTrackSelector(tracks)
@@ -292,7 +308,7 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
             is Recovery.Retry -> { mutable.update { it.copy(phase = PlayPhase.RECOVERING, failure = failure) }; recovery = scope.launch { delay(step.delayMs); playerState.value?.stop(); open() } }
             Recovery.JumpToLive -> playerState.value?.run { seekToDefaultPosition(); prepare() }
             Recovery.SwitchFormat -> { useAlternate = true; mutable.update { it.copy(phase = PlayPhase.RECOVERING, failure = failure) }; playerState.value?.stop(); open() }
-            Recovery.SwitchDecoder -> { softwareDecoder = true; mutable.update { it.copy(phase = PlayPhase.RECOVERING, failure = failure) }; tearDown(); ensurePlayer(); open() }
+            Recovery.SwitchDecoder -> { softwareDecoder = true; mutable.update { it.copy(phase = PlayPhase.RECOVERING, failure = failure) }; tearDown(); ensurePlayer(); applyTrackPreferences(); open() }
             is Recovery.GiveUp -> { noteWatched(); playerState.value?.stop(); mutable.update { it.copy(phase = PlayPhase.FAILED, failure = step.failure) } }
         }
     }
@@ -314,13 +330,15 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
         }
     }
 
-    private fun applyTrackPreferences(audio: String?, subtitle: String?) {
+    private fun applyTrackPreferences() {
         val p = playerState.value ?: return
-        val builder = p.trackSelectionParameters.buildUpon().clearOverrides()
-        (audio ?: settings.audioLanguage)?.let { builder.setPreferredAudioLanguage(it) }
-        (subtitle ?: settings.subtitleLanguage)?.let { builder.setPreferredTextLanguage(it) }
-        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !state.value.subtitlesOn)
-        p.trackSelectionParameters = builder.build()
+        val device = Strings.locale.language
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().clearOverrides()
+            .setPreferredAudioLanguages(*listOfNotNull(audioLanguage ?: settings.audioLanguage).toTypedArray())
+            .setPreferredTextLanguages(*listOfNotNull(subtitleLanguage ?: subtitleLanguageChosen ?: settings.subtitleLanguage, device).distinct().toTypedArray())
+            // Somebody who turned subtitles on wants to see them, also when they do not say their language.
+            .setSelectUndeterminedTextLanguage(true).setSelectTextByDefault(true)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !state.value.subtitlesOn).build()
     }
 
     private fun readTracks(tracks: Tracks) {
@@ -328,11 +346,13 @@ class PlaybackEngine(private val context: Context, private val http: OkHttpClien
             (0 until group.length).filter { group.isTrackSupported(it) }.map { i ->
                 val f = group.getTrackFormat(i)
                 val language = f.language?.takeIf { it != "und" }
-                val name = f.label ?: language?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(Strings.locale).replaceFirstChar(Char::uppercase) } ?: "${tr(fallback)} ${g + 1}"
+                val captions = f.sampleMimeType == MimeTypes.APPLICATION_CEA608 || f.sampleMimeType == MimeTypes.APPLICATION_CEA708
+                val spoken = language?.let { java.util.Locale.forLanguageTag(it).getDisplayLanguage(Strings.locale).replaceFirstChar(Char::uppercase) }
+                val name = if (captions) listOfNotNull(tr("Closed captions"), spoken).joinToString(", ") else f.label ?: spoken ?: "${tr(fallback)} ${g + 1}"
                 val channels = if (type == C.TRACK_TYPE_AUDIO && f.channelCount >= 6) ", surround" else ""
-                TrackOption("${group.mediaTrackGroup.id}/$g/$i", name + channels, language, group.isTrackSelected(i))
+                TrackOption("${group.mediaTrackGroup.id}/$g/$i", name + channels, language, group.isTrackSelected(i), captions)
             }
-        }
+        }.let { all -> all.mapIndexed { n, t -> if (all.count { it.label == t.label } > 1) t.copy(label = "${t.label} ${all.take(n + 1).count { it.label == t.label }}") else t } }
         val video = tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO }
         mutable.update { it.copy(audio = options(C.TRACK_TYPE_AUDIO, "Audio"), subtitles = options(C.TRACK_TYPE_TEXT, "Subtitles"), hasVideo = video || tracks.isEmpty) }
     }
